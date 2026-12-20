@@ -8,12 +8,13 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "astro build && wrangler dev",
     "astro": "astro",
     "check": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "sync:obsidian": "tsx scripts/sync-obsidian.ts"
+    "sync:obsidian": "tsx scripts/sync-obsidian.ts",
+    "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
@@ -42,14 +43,16 @@
     "prettier-plugin-astro": "^1.1.2",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "wrangler": "^4.176.0"
   },
   "description": "Personal works site (mosaik phase 1)",
   "private": true,
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
-      "sharp"
+      "sharp",
+      "workerd"
     ]
   }
 }

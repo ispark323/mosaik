@@ -20,7 +20,8 @@ Everything in Phase 1 must be written so it can be reused in Phase 2.
 - View Transitions for page transitions
 - wavesurfer.js for audio waveform player
 - Media in Cloudflare R2 (never commit large media to git)
-- Deploy: Cloudflare Pages (git push → build)
+- Deploy: Cloudflare Workers Static Assets (wrangler.jsonc), built by Workers Builds on git push.
+  Pages is not used. Astro builds `format: 'file'` so /works/x is served without a redirect.
 
 ## Content model (single schema for all works)
 
@@ -97,7 +98,9 @@ Rules:
 
 ## Commands
 
-- pnpm dev / pnpm build / pnpm preview
+- pnpm dev / pnpm build
+- pnpm preview — build + wrangler dev (serves dist/ like production)
+- pnpm deploy — build + wrangler deploy (manual; normally Workers Builds does this)
 - pnpm sync:obsidian — copy publishable notes from vault (OBSIDIAN_VAULT_PATH in .env)
 - pnpm check — astro check + type check
 - pnpm lint / pnpm format

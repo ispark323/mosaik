@@ -8,6 +8,9 @@ import { siteConfig } from './site.config.ts';
 export default defineConfig({
   site: siteConfig.url,
   integrations: [react(), mdx(), sitemap()],
+  // /works/art → dist/works/art.html, so Workers assets serve it without a trailing-slash redirect.
+  build: { format: 'file' },
+  trailingSlash: 'never',
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   env: {
     schema: {

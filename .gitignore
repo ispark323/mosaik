@@ -25,3 +25,7 @@ pnpm-debug.log*
 
 # local Claude Code config
 .claude/
+
+# wrangler
+.wrangler/
+.dev.vars*

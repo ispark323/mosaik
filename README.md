@@ -47,8 +47,14 @@ Large media never goes in git. Upload to an R2 bucket with a public custom domai
 object keys like `music/first-loop.mp3`. Waveform peaks can be precomputed as a JSON array and
 referenced via `peaks:` so the player draws instantly.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers)
 
-Connect the GitHub repo in Cloudflare Pages → framework preset **Astro**, build `pnpm build`,
-output `dist`. Node version comes from `.nvmrc`. Add `PUBLIC_MEDIA_BASE_URL` as a build env var,
-then add `ian.shukream.com` as a custom domain.
+The site is a static build served by Workers Static Assets (`wrangler.jsonc`, no Worker script yet).
+
+1. Cloudflare dashboard → Workers & Pages → Create → **Import a repository** → `ispark323/mosaik`.
+2. Build command `pnpm build`, deploy command `npx wrangler deploy`.
+   Build variables: `NODE_VERSION=24`, `PUBLIC_MEDIA_BASE_URL=https://media.ian.shukream.com` (once R2 exists).
+3. Every push to `main` deploys; other branches get preview URLs. First it lives on `mosaik.<account>.workers.dev`.
+4. After shukream.com's DNS is on Cloudflare, uncomment the `routes` custom domain in `wrangler.jsonc`.
+
+Local check of the production setup: `pnpm preview` (wrangler dev on :8787).

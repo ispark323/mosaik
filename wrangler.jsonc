@@ -1,0 +1,16 @@
+{
+  // Phase 1: static Astro build served by Workers Static Assets (no Worker script).
+  // Phase 2 adds `main` (SSR via @astrojs/cloudflare) to this same Worker.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mosaik",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  // After shukream.com's DNS is on Cloudflare, add:
+  // "routes": [{ "pattern": "ian.shukream.com", "custom_domain": true }]
+}
