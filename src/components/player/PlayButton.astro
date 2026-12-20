@@ -1,0 +1,29 @@
+---
+import type { Track } from '../../lib/player';
+
+interface Props {
+  track: Track;
+  label: string;
+  compact?: boolean;
+}
+const { track, label, compact = false } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['button', 'play', { compact }]}
+  data-play={JSON.stringify(track)}
+  aria-label={`${label}: ${track.title}`}
+>
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M7 4v16l13-8z" fill="currentColor"></path>
+  </svg>
+  {!compact && <span>{label}</span>}
+</button>
+
+<style>
+  .compact {
+    padding: var(--space-3);
+    background: var(--color-bg);
+  }
+</style>

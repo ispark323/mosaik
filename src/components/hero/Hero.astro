@@ -1,0 +1,105 @@
+---
+import { siteConfig, type Lang } from '../../../site.config';
+import type { TypeCounts } from '../../lib/content/types';
+import HeroCanvas from './HeroCanvas';
+
+interface Props {
+  counts: TypeCounts;
+  lang: Lang;
+}
+const { counts, lang } = Astro.props;
+---
+
+<section class="hero">
+  <div class="fallback" aria-hidden="true">
+    {Array.from({ length: 24 }, (_, i) => (
+      <span style={`--i:${i}`} />
+    ))}
+  </div>
+  {siteConfig.hero.mode === '3d' && (
+    <div class="scene">
+      <HeroCanvas client:only="react" counts={counts} />
+    </div>
+  )}
+  <div class="copy container">
+    <h1>{siteConfig.name}</h1>
+    <p>{siteConfig.tagline[lang]}</p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: min(78vh, 760px);
+    display: grid;
+    align-items: end;
+    overflow: hidden;
+  }
+  .scene,
+  .fallback {
+    position: absolute;
+    inset: 0;
+  }
+  .scene :global(canvas) {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  /* Static mosaic for mobile / reduced motion / before the scene loads. */
+  .fallback {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    padding: 10% 8%;
+    opacity: 0.35;
+    transform: perspective(900px) rotateX(18deg) rotateZ(-8deg);
+    filter: blur(0.5px);
+  }
+  .fallback span {
+    border-radius: var(--radius-sm);
+    aspect-ratio: 1;
+  }
+  .fallback span:nth-child(5n + 1) {
+    background: var(--type-writing);
+  }
+  .fallback span:nth-child(5n + 2) {
+    background: var(--type-art);
+  }
+  .fallback span:nth-child(5n + 3) {
+    background: var(--type-music);
+  }
+  .fallback span:nth-child(5n + 4) {
+    background: var(--type-paper);
+  }
+  .fallback span:nth-child(5n + 5) {
+    background: var(--type-project);
+  }
+  .fallback span:nth-child(3n) {
+    opacity: 0.4;
+  }
+  .fallback span:nth-child(7n) {
+    opacity: 0;
+  }
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .fallback {
+      display: none;
+    }
+  }
+  .copy {
+    position: relative;
+    padding-bottom: var(--space-12);
+    pointer-events: none;
+  }
+  h1 {
+    font-size: var(--text-hero);
+    margin: 0;
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+  }
+  p {
+    font-size: var(--text-lg);
+    color: var(--color-muted);
+    margin: var(--space-4) 0 0;
+    max-width: 32rem;
+  }
+</style>

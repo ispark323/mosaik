@@ -1,0 +1,127 @@
+---
+/**
+ * /works/<type>  → filtered list
+ * /works/<slug>  → detail page (layout per type)
+ * One route so the two never collide; slugs equal to a type name are rejected.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TypeFilter from '../../components/work/TypeFilter.astro';
+import WorkGrid from '../../components/work/WorkGrid.astro';
+import WorkHeader from '../../components/detail/WorkHeader.astro';
+import ArtGallery from '../../components/detail/ArtGallery.astro';
+import MusicPanel from '../../components/detail/MusicPanel.astro';
+import PaperPanel from '../../components/detail/PaperPanel.astro';
+import ProjectPanel from '../../components/detail/ProjectPanel.astro';
+import { siteConfig } from '../../../site.config';
+import {
+  WORK_TYPES,
+  countByType,
+  getWork,
+  getWorkBody,
+  getWorks,
+  isWorkType,
+  type Work,
+  type WorkOf,
+  type WorkType,
+} from '../../lib/content';
+import { trackFromWork, type Track } from '../../lib/player';
+import { mediaUrl } from '../../lib/media';
+import { t, typeLabel } from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const works = await getWorks();
+  const clash = works.find((w) => isWorkType(w.slug));
+  if (clash) throw new Error(`Work slug "${clash.slug}" collides with a type route. Rename the file.`);
+  return [
+    ...WORK_TYPES.map((type) => ({ params: { id: type } })),
+    ...works.map((w) => ({ params: { id: w.slug } })),
+  ];
+}
+
+const lang = siteConfig.defaultLang;
+const id = Astro.params.id ?? '';
+
+const musicTrack = (w: Work): Track | undefined =>
+  w.type === 'music' ? trackFromWork(w as WorkOf<'music'>) : undefined;
+
+let listType: WorkType | undefined;
+let listWorks: Work[] = [];
+let counts = countByType([]);
+const tracks: Record<string, Track> = {};
+let work: Work | undefined;
+let Body: Awaited<ReturnType<typeof getWorkBody>>;
+let detailTrack: Track | undefined;
+
+if (isWorkType(id)) {
+  listType = id;
+  const all = await getWorks();
+  counts = countByType(all);
+  listWorks = all.filter((w) => w.type === id);
+  for (const w of listWorks) {
+    const track = musicTrack(w);
+    if (track) tracks[w.slug] = track;
+  }
+} else {
+  work = await getWork(id);
+  if (!work) return Astro.redirect('/404');
+  Body = await getWorkBody(id);
+  detailTrack = musicTrack(work);
+}
+---
+
+{listType && (
+  <BaseLayout title={typeLabel(listType, lang)} lang={lang}>
+    <div class={`container type-${listType}`}>
+      <h1 class="list-title">
+        <span class="dot" aria-hidden="true" />
+        {typeLabel(listType, lang)}
+      </h1>
+      <TypeFilter counts={counts} lang={lang} current={listType} />
+      <WorkGrid works={listWorks} lang={lang} tracks={tracks} playLabel={t('work.play', lang)} />
+    </div>
+  </BaseLayout>
+)}
+{work && (
+  <BaseLayout
+    title={work.title}
+    description={work.summary}
+    image={mediaUrl(work.cover)}
+    lang={work.lang ?? lang}
+  >
+    <article class={`container type-${work.type}`}>
+      <WorkHeader work={work} lang={lang} />
+      {work.type === 'music' && (
+        <MusicPanel
+          track={detailTrack}
+          label={t(work.mixcloudUrl && !work.audio ? 'work.playMix' : 'work.play', lang)}
+        />
+      )}
+      {work.type === 'paper' && <PaperPanel work={work} lang={lang} />}
+      {work.type === 'project' && <ProjectPanel work={work} lang={lang} />}
+      {Body && (
+        <div class="prose body">
+          <Body />
+        </div>
+      )}
+      {work.type === 'art' && <ArtGallery work={work} />}
+    </article>
+  </BaseLayout>
+)}
+
+<style>
+  .list-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-size: var(--text-hero);
+    margin: var(--space-8) 0;
+    letter-spacing: -0.05em;
+  }
+  .list-title .dot {
+    width: 0.3em;
+    height: 0.3em;
+  }
+  .body {
+    margin-top: var(--space-8);
+  }
+</style>

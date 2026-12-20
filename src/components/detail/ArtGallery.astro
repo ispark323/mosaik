@@ -1,0 +1,41 @@
+---
+import type { WorkOf } from '../../lib/content/types';
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+  work: WorkOf<'art'>;
+}
+const { work } = Astro.props;
+---
+
+{work.medium && <p class="medium">{work.medium}</p>}
+<div class="gallery">
+  {work.images.map((src, i) => (
+    <figure data-reveal>
+      <img src={mediaUrl(src)} alt={`${work.title} ${i + 1}`} loading="lazy" decoding="async" />
+    </figure>
+  ))}
+</div>
+
+<style>
+  .medium {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  .gallery {
+    display: grid;
+    gap: var(--space-6);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    margin-block: var(--space-8);
+  }
+  figure {
+    margin: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  img {
+    width: 100%;
+    height: auto;
+  }
+</style>

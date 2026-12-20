@@ -1,0 +1,81 @@
+import { z } from 'astro/zod';
+
+/**
+ * Single schema for every work. Phase 1 validates Content Collections with it;
+ * Phase 2 reuses it to validate rows from Postgres (common fields = columns,
+ * type-specific fields = JSONB).
+ */
+export const WORK_TYPES = ['writing', 'art', 'music', 'paper', 'project'] as const;
+export type WorkType = (typeof WORK_TYPES)[number];
+
+export const isWorkType = (value: string): value is WorkType =>
+  (WORK_TYPES as readonly string[]).includes(value);
+
+const link = z.object({ label: z.string(), url: z.string() });
+
+const base = {
+  title: z.string().min(1),
+  date: z.coerce.date(),
+  tags: z.array(z.string()).default([]),
+  /** Media key (R2) or absolute/root-relative URL; resolved through src/lib/media.ts. */
+  cover: z.string().min(1),
+  summary: z.string(),
+  publish: z.boolean().default(true),
+  featured: z.boolean().default(false),
+  lang: z.enum(['ko', 'en']).optional(),
+  /** Set by scripts/sync-obsidian.ts; such files are regenerated on every sync. */
+  source: z.enum(['obsidian']).optional(),
+};
+
+export const writingSchema = z.object({
+  type: z.literal('writing'),
+  ...base,
+  readingTime: z.number().positive().optional(),
+});
+
+export const artSchema = z.object({
+  type: z.literal('art'),
+  ...base,
+  images: z.array(z.string()).default([]),
+  medium: z.string().optional(),
+});
+
+export const musicSchema = z.object({
+  type: z.literal('music'),
+  ...base,
+  /** Self-hosted original audio only. DJ mixes with others' tracks → mixcloudUrl. */
+  audio: z.string().optional(),
+  mixcloudUrl: z.url().optional(),
+  /** Seconds. */
+  duration: z.number().positive().optional(),
+  /** URL/key of precomputed waveform peaks JSON (number[] or { data: number[] }). */
+  peaks: z.string().optional(),
+});
+
+export const paperSchema = z.object({
+  type: z.literal('paper'),
+  ...base,
+  pdf: z.string().optional(),
+  bibtex: z.string().optional(),
+  arxiv: z.string().optional(),
+  venue: z.string().optional(),
+  authors: z.array(z.string()).default([]),
+});
+
+export const projectSchema = z.object({
+  type: z.literal('project'),
+  ...base,
+  status: z.enum(['idea', 'building', 'live', 'archived']).optional(),
+  links: z.array(link).default([]),
+  stack: z.array(z.string()).default([]),
+});
+
+export const workSchema = z
+  .discriminatedUnion('type', [writingSchema, artSchema, musicSchema, paperSchema, projectSchema])
+  .superRefine((data, ctx) => {
+    if (data.type === 'music' && !data.audio && !data.mixcloudUrl) {
+      ctx.addIssue({ code: 'custom', message: 'music needs `audio` or `mixcloudUrl`' });
+    }
+  });
+
+export type WorkData = z.output<typeof workSchema>;

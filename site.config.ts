@@ -1,0 +1,53 @@
+/**
+ * Site-specific values live here and nowhere else.
+ * Phase 2 will load an object of this shape per tenant (resolved from the Host header).
+ */
+export type Lang = 'ko' | 'en';
+
+export interface SocialLink {
+  label: string;
+  url: string;
+}
+
+export interface SiteConfig {
+  name: string;
+  /** Shown under the name in the hero. */
+  tagline: Record<Lang, string>;
+  description: Record<Lang, string>;
+  domain: string;
+  url: string;
+  defaultLang: Lang;
+  /** Folder name under src/themes/. */
+  theme: string;
+  social: SocialLink[];
+  about: Record<Lang, string>;
+  hero: {
+    /** '3d' renders the R3F scene on desktop; 'static' always uses the fallback. */
+    mode: '3d' | 'static';
+  };
+}
+
+export const siteConfig: SiteConfig = {
+  name: 'Ian',
+  tagline: {
+    ko: '글, 그림, 음악, 논문, 그리고 만드는 것들',
+    en: 'Writing, drawing, music, papers, and things I build',
+  },
+  description: {
+    ko: 'Ian의 작업 아카이브',
+    en: 'An archive of work by Ian',
+  },
+  domain: 'ian.shukream.com',
+  url: 'https://ian.shukream.com',
+  defaultLang: 'ko',
+  theme: 'default',
+  social: [
+    // { label: 'GitHub', url: 'https://github.com/…' },
+    // { label: 'Mixcloud', url: 'https://www.mixcloud.com/…' },
+  ],
+  about: {
+    ko: '여러 장르를 오가며 만듭니다. 이 페이지는 자기소개로 바꿔 주세요.',
+    en: 'I make things across several media. Replace this with your bio.',
+  },
+  hero: { mode: '3d' },
+};
