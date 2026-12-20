@@ -11,6 +11,5 @@
   },
   "workers_dev": true,
   "preview_urls": true,
-  // After shukream.com's DNS is on Cloudflare, add:
-  // "routes": [{ "pattern": "ian.shukream.com", "custom_domain": true }]
+  "routes": [{ "pattern": "ian.shukream.com", "custom_domain": true }],
 }
