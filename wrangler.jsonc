@@ -11,5 +11,7 @@
   },
   "workers_dev": true,
   "preview_urls": true,
+  // Required by `wrangler preview`, which Workers Builds runs for every other branch.
+  "previews": {},
   "routes": [{ "pattern": "ian.shukream.com", "custom_domain": true }],
 }
