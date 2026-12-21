@@ -2,15 +2,20 @@
  * Persistent bottom player. Mounted once in BaseLayout with transition:persist,
  * so playback survives View Transitions navigation.
  * Any element with data-play='<Track JSON>' (see PlayButton.astro) starts a track;
- * so does a `mosaik:play` CustomEvent with a Track as detail.
+ * so does a `mosaik:play` CustomEvent with a Track as detail. [data-sound-toggle] buttons
+ * play or pause the playlist.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type WaveSurfer from 'wavesurfer.js';
-import { PLAY_EVENT, type Track } from '../../lib/player';
+import { PLAY_EVENT, type AudioTrack, type Track } from '../../lib/player';
 import './player.css';
 
 interface Props {
   labels: { close: string; play: string; pause: string };
+  /** Self-hosted tracks, played in order. */
+  playlist: AudioTrack[];
+  /** Shown on the lock screen. */
+  artist: string;
 }
 
 const fmt = (s: number) => {
@@ -32,33 +37,81 @@ async function loadPeaks(url?: string): Promise<number[][] | undefined> {
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export default function AudioPlayer({ labels }: Props) {
+const absolute = (url: string) => new URL(url, location.href).href;
+
+export default function AudioPlayer({ labels, playlist, artist }: Props) {
   const [track, setTrack] = useState<Track | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState({ current: 0, total: 0 });
   const waveRef = useRef<HTMLDivElement>(null);
-  const wsRef = useRef<WaveSurfer | null>(null);
+  const trackRef = useRef<Track | null>(null);
+  // One plain <audio> for every track. Phones keep it playing with the screen off, and
+  // only let the next track start in the background if the element is reused.
+  const mediaRef = useRef<HTMLAudioElement | null>(null);
 
-  const play = useCallback((next: Track) => {
-    setTrack((prev) => {
-      const same =
-        prev &&
-        prev.kind === next.kind &&
-        (prev.kind === 'audio'
-          ? prev.src === (next as typeof prev).src
-          : prev.feed === (next as typeof prev).feed);
-      if (same && prev.kind === 'audio') {
-        void wsRef.current?.playPause();
-        return prev;
-      }
-      return next;
-    });
+  const change = useCallback((next: Track | null) => {
+    trackRef.current = next;
+    setTrack(next);
   }, []);
 
-  // Delegate clicks from any [data-play] element, on every page.
+  const start = useCallback(
+    (next: Track) => {
+      const media = (mediaRef.current ??= new Audio());
+      if (next.kind === 'audio') {
+        media.src = absolute(next.src);
+        media.play().catch((err: unknown) => console.warn('[player] play() rejected', err));
+      } else {
+        media.pause();
+      }
+      setTime({ current: 0, total: 0 });
+      change(next);
+    },
+    [change],
+  );
+
+  const toggle = useCallback(() => {
+    const media = mediaRef.current;
+    if (!media) return;
+    if (media.paused) void media.play().catch(() => undefined);
+    else media.pause();
+  }, []);
+
+  /** Next (1) or previous (-1) track, wrapping around. */
+  const skip = useCallback(
+    (step: 1 | -1) => {
+      const current = trackRef.current;
+      if (current?.kind !== 'audio' || !playlist.length) return;
+      const index = playlist.findIndex((item) => item.src === current.src);
+      start(playlist[(index + step + playlist.length) % playlist.length]!);
+    },
+    [playlist, start],
+  );
+
+  const close = useCallback(() => {
+    mediaRef.current?.pause();
+    change(null);
+  }, [change]);
+
+  // Delegate clicks from any [data-play] or [data-sound-toggle] element, on every page.
   useEffect(() => {
+    const play = (next: Track) => {
+      const current = trackRef.current;
+      const same =
+        current &&
+        (current.kind === 'audio'
+          ? next.kind === 'audio' && current.src === next.src
+          : next.kind === 'mixcloud' && current.feed === next.feed);
+      if (!same) start(next);
+      else if (current.kind === 'audio') toggle();
+    };
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as Element | null)?.closest<HTMLElement>('[data-play]');
+      const target = e.target as Element | null;
+      if (target?.closest('[data-sound-toggle]')) {
+        if (trackRef.current?.kind === 'audio') toggle();
+        else if (playlist[0]) start(playlist[0]);
+        return;
+      }
+      const el = target?.closest<HTMLElement>('[data-play]');
       if (!el?.dataset.play) return;
       e.preventDefault();
       try {
@@ -74,13 +127,63 @@ export default function AudioPlayer({ labels }: Props) {
       document.removeEventListener('click', onClick);
       document.removeEventListener(PLAY_EVENT, onEvent);
     };
-  }, [play]);
+  }, [playlist, start, toggle]);
 
   useEffect(() => {
-    document.documentElement.dataset.player = track ? 'on' : 'off';
-  }, [track]);
+    const media = (mediaRef.current ??= new Audio());
+    const on = () => setPlaying(true);
+    const off = () => setPlaying(false);
+    const tick = () =>
+      setTime({ current: media.currentTime, total: Number.isFinite(media.duration) ? media.duration : 0 });
+    const ended = () => skip(1);
+    media.addEventListener('play', on);
+    media.addEventListener('pause', off);
+    media.addEventListener('timeupdate', tick);
+    media.addEventListener('durationchange', tick);
+    media.addEventListener('ended', ended);
+    return () => {
+      media.removeEventListener('play', on);
+      media.removeEventListener('pause', off);
+      media.removeEventListener('timeupdate', tick);
+      media.removeEventListener('durationchange', tick);
+      media.removeEventListener('ended', ended);
+    };
+  }, [skip]);
 
-  // (Re)create wavesurfer for audio tracks. Loaded lazily: pages without music never fetch it.
+  // Page-wide state for CSS and sound buttons. View Transitions reset <html>, so set it again after each.
+  useEffect(() => {
+    const sync = () => {
+      const { dataset } = document.documentElement;
+      dataset.player = track ? 'on' : 'off';
+      dataset.playerKind = track?.kind ?? '';
+      for (const button of document.querySelectorAll('[data-sound-toggle]')) {
+        button.setAttribute('aria-pressed', String(playing));
+      }
+    };
+    sync();
+    document.addEventListener('astro:after-swap', sync);
+    return () => document.removeEventListener('astro:after-swap', sync);
+  }, [track, playing]);
+
+  // Title, cover and buttons on the lock screen.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata =
+      track?.kind === 'audio'
+        ? new MediaMetadata({
+            title: track.title,
+            artist,
+            artwork: track.cover ? [{ src: absolute(track.cover) }] : [],
+          })
+        : null;
+    session.setActionHandler('play', () => void mediaRef.current?.play());
+    session.setActionHandler('pause', () => mediaRef.current?.pause());
+    session.setActionHandler('nexttrack', playlist.length > 1 ? () => skip(1) : null);
+    session.setActionHandler('previoustrack', playlist.length > 1 ? () => skip(-1) : null);
+  }, [track, artist, playlist, skip]);
+
+  // The waveform only draws and seeks; playback belongs to mediaRef. Loaded lazily.
   useEffect(() => {
     if (track?.kind !== 'audio' || !waveRef.current) return;
     let cancelled = false;
@@ -90,10 +193,11 @@ export default function AudioPlayer({ labels }: Props) {
         import('wavesurfer.js'),
         loadPeaks(track.peaks),
       ]);
-      if (cancelled || !waveRef.current) return;
+      if (cancelled || !waveRef.current || !mediaRef.current) return;
       ws = WaveSurferCtor.create({
         container: waveRef.current,
-        url: track.src,
+        media: mediaRef.current,
+        url: absolute(track.src),
         peaks,
         duration: peaks ? track.duration : undefined,
         height: 36,
@@ -104,26 +208,10 @@ export default function AudioPlayer({ labels }: Props) {
         waveColor: cssVar('--color-border'),
         progressColor: cssVar('--type-music'),
       });
-      wsRef.current = ws;
-      ws.on('play', () => setPlaying(true));
-      ws.on('pause', () => setPlaying(false));
-      ws.on('finish', () => setPlaying(false));
-      ws.on('timeupdate', (current) => setTime({ current, total: ws?.getDuration() ?? 0 }));
-      ws.on('ready', (total) => setTime({ current: 0, total }));
-      // Start once media is loaded; the user already interacted with the page, so autoplay is allowed.
-      ws.once('ready', () => {
-        void ws?.play().catch((err: unknown) => {
-          console.warn('[player] play() rejected', err);
-          setPlaying(false);
-        });
-      });
     })();
     return () => {
       cancelled = true;
       ws?.destroy();
-      wsRef.current = null;
-      setPlaying(false);
-      setTime({ current: 0, total: 0 });
     };
   }, [track]);
 
@@ -140,7 +228,7 @@ export default function AudioPlayer({ labels }: Props) {
           <button
             type="button"
             className="player-toggle"
-            onClick={() => void wsRef.current?.playPause()}
+            onClick={toggle}
             aria-label={playing ? labels.pause : labels.play}
           >
             {playing ? (
@@ -167,7 +255,7 @@ export default function AudioPlayer({ labels }: Props) {
           loading="lazy"
         />
       )}
-      <button type="button" className="player-close" onClick={() => setTrack(null)} aria-label={labels.close}>
+      <button type="button" className="player-close" onClick={close} aria-label={labels.close}>
         ×
       </button>
     </div>

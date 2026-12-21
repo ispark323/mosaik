@@ -1,0 +1,57 @@
+---
+/** Starts or pauses the site playlist; AudioPlayer listens for [data-sound-toggle]. */
+interface Props {
+  label: string;
+  /** Show the label next to the bars. */
+  text?: boolean;
+}
+const { label, text = false } = Astro.props;
+---
+
+<button type="button" class="sound" data-sound-toggle aria-pressed="false" aria-label={label}>
+  {text && <span>{label}</span>}
+  <span class="bars" aria-hidden="true">
+    {Array.from({ length: 5 }, (_, i) => (
+      <i style={`--i:${i}`} />
+    ))}
+  </span>
+</button>
+
+<style>
+  .sound {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .bars {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 14px;
+  }
+  i {
+    width: 2px;
+    height: 100%;
+    background: currentColor;
+    transform: scaleY(0.12);
+    transition: transform 0.4s var(--ease-out);
+  }
+  .sound[aria-pressed='true'] i {
+    animation: bar 0.9s calc(var(--i) * -0.27s) ease-in-out infinite alternate;
+  }
+  @keyframes bar {
+    from {
+      transform: scaleY(0.2);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+</style>

@@ -3,7 +3,7 @@ type: writing
 title: 모자이크를 시작하며
 date: 2026-12-20
 tags: [sample, meta]
-cover: /samples/hello-mosaik.svg
+cover: /samples/hello-mosaik.webp
 summary: 글, 그림, 음악, 논문, 프로젝트를 한 곳에 모으는 이유.
 featured: true
 lang: ko

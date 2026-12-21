@@ -3,7 +3,7 @@ type: art
 title: Ink Studies
 date: 2026-08-30
 tags: [sample, ink]
-cover: /samples/ink-studies.svg
+cover: /samples/ink-studies.webp
 summary: A series of quick ink studies (sample).
 medium: Ink on paper
 images:

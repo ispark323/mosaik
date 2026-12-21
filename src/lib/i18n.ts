@@ -5,6 +5,13 @@ export type { Lang };
 
 const strings = {
   'nav.all': { ko: '전체', en: 'All' },
+  'nav.work': { ko: '작업', en: 'Work' },
+  'nav.mosaic': { ko: '모자이크', en: 'Mosaic' },
+  'nav.close': { ko: '닫기', en: 'Close' },
+  'home.view': { ko: '자세히 보기', en: 'See details' },
+  'home.works': { ko: '작업 목록', en: 'Works' },
+  'home.invert': { ko: '색 반전', en: 'Invert color' },
+  'home.sound': { ko: '소리', en: 'Sound' },
   'nav.about': { ko: '소개', en: 'About' },
   'type.writing': { ko: '글', en: 'Writing' },
   'type.art': { ko: '그림', en: 'Art' },

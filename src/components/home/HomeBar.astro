@@ -1,0 +1,198 @@
+---
+/** Mobile navigation: a floating bar that opens upwards into the menu. */
+import type { Lang } from '../../../site.config';
+import type { NavItem } from '../../lib/nav';
+import { t } from '../../lib/i18n';
+import SoundButton from './SoundButton.astro';
+
+interface Props {
+  items: NavItem[];
+  current: string;
+  lang: Lang;
+  sound: boolean;
+}
+const { items, current, lang, sound } = Astro.props;
+---
+
+<div class="veil" data-veil></div>
+<nav class="bar" aria-label="Primary">
+  <div class="sheet" data-sheet id="home-sheet" inert>
+    <ul>
+      {items.map((item, i) => (
+        <li style={`--i:${i}`}>
+          <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="row">
+    <button type="button" class="menu" data-menu aria-expanded="false" aria-controls="home-sheet">
+      <span class="icon" aria-hidden="true"></span>
+      <span
+        data-menu-label
+        data-work={t('nav.work', lang)}
+        data-mosaic={t('nav.mosaic', lang)}
+        data-close={t('nav.close', lang)}
+      >
+        {t('nav.work', lang)}
+      </span>
+    </button>
+    <div class="squares" data-squares>
+      <button type="button" data-view-toggle aria-pressed="false" aria-label={t('nav.mosaic', lang)}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6z"
+            fill="currentColor"
+          ></path>
+        </svg>
+      </button>
+      <button type="button" data-scheme-toggle aria-pressed="false" aria-label={t('home.invert', lang)}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M1 1h14v14H1z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+          <path d="M8 1h7v14H8z" fill="currentColor"></path>
+        </svg>
+      </button>
+      {sound && <SoundButton label={t('home.sound', lang)} />}
+    </div>
+  </div>
+</nav>
+
+<style>
+  .bar,
+  .veil {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    .veil {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 19;
+      visibility: hidden;
+    }
+    :global([data-menu-open]) > .veil {
+      visibility: visible;
+    }
+    .bar {
+      display: block;
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: max(var(--space-4), env(safe-area-inset-bottom));
+      width: min(100% - 2 * var(--space-4), 24rem);
+      transform: translateX(-50%);
+      overflow: hidden;
+      border-radius: 12px;
+      color: var(--color-on-media);
+      background: var(--bar-media);
+      backdrop-filter: blur(22px) saturate(1.4);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    }
+  }
+  .sheet {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.7s var(--ease-out),
+      visibility 0s 0.4s;
+  }
+  ul {
+    min-height: 0;
+    overflow: hidden;
+    list-style: none;
+    margin: 0;
+    padding: 0 var(--space-4);
+  }
+  li {
+    overflow: hidden;
+  }
+  li:first-child {
+    margin-top: var(--space-6);
+  }
+  li:last-child {
+    margin-bottom: var(--space-4);
+  }
+  li a {
+    display: block;
+    padding-block: var(--space-1);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    opacity: 0.55;
+    transform: translateY(110%);
+    transition: transform 0.3s;
+  }
+  li a[aria-current='page'] {
+    opacity: 1;
+  }
+  :global([data-menu-open]) .sheet {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.7s var(--ease-out),
+      visibility 0s;
+  }
+  :global([data-menu-open]) li a {
+    transform: none;
+    transition: transform 0.8s calc(0.1s + var(--i) * 0.05s) var(--ease-out);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding-right: 4px;
+  }
+  .menu {
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .icon {
+    width: 16px;
+    height: 7px;
+    border-block: 1.5px solid currentColor;
+    transition: height 0.3s var(--ease-out);
+  }
+  :global([data-menu-open]) .icon {
+    height: 1.5px;
+    border-bottom: 0;
+  }
+  .squares {
+    display: flex;
+    gap: 4px;
+    transition: opacity 0.2s;
+  }
+  :global([data-menu-open]) .squares {
+    opacity: 0;
+  }
+  .squares :global(button) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+    cursor: pointer;
+  }
+  .squares :global(button[data-view-toggle][aria-pressed='true']) {
+    background: var(--color-on-media);
+    color: var(--color-ink);
+  }
+</style>

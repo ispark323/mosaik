@@ -3,7 +3,7 @@ type: music
 title: First Loop
 date: 2026-12-01
 tags: [sample, original]
-cover: /samples/first-loop.svg
+cover: /samples/first-loop.webp
 summary: 하단 플레이어 테스트용 6초짜리 아르페지오 (샘플).
 audio: /samples/first-loop.wav
 peaks: /samples/first-loop.peaks.json

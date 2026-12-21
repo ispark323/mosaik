@@ -47,7 +47,8 @@ Rules:
 
 ## Pages
 
-- / mixed timeline/grid of all works, color-coded by type, 3D hero
+- / two panels: mosaic of the current cover on the left, one full-panel cover per work on the right
+  (latest 12, scroll-snap). Mobile: covers only, mosaic behind a button in the bottom bar
 - /works/[type] filtered list per type
 - /works/[slug] detail page (layout per type)
   Both are served by src/pages/works/[id].astro; a slug equal to a type name fails the build.
@@ -81,6 +82,8 @@ Rules:
 - src/lib/player.ts Track type + trackFromWork(); play via data-play attribute
 - src/lib/i18n.ts ko/en strings
 - src/themes/<name>/tokens.css design tokens; selected by siteConfig.theme
+- src/components/home/ + src/scripts/home.ts, mosaic.ts two-panel home
+- src/scripts/scheme.ts light/dark switch (data-scheme on <html>)
 - src/scripts/motion.ts lazy-loads GSAP + Lenis on desktop only
 - src/components/hero/ HeroCanvas lazy-loads the R3F scene on desktop only
 

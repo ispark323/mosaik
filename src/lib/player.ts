@@ -1,5 +1,5 @@
 import { mediaUrl } from './media';
-import type { WorkOf } from './content/types';
+import type { Work, WorkOf } from './content/types';
 
 /** What the persistent player needs. Serialised into data-play attributes. */
 export type Track =
@@ -13,6 +13,8 @@ export type Track =
       cover?: string;
     }
   | { kind: 'mixcloud'; feed: string; title: string; href: string; cover?: string };
+
+export type AudioTrack = Extract<Track, { kind: 'audio' }>;
 
 export const PLAY_EVENT = 'mosaik:play';
 
@@ -32,4 +34,12 @@ export function trackFromWork(work: WorkOf<'music'>): Track | undefined {
     return { kind: 'mixcloud', feed: new URL(work.mixcloudUrl).pathname, ...common };
   }
   return undefined;
+}
+
+/** Self-hosted tracks in order. Mixcloud embeds are left out: the page cannot control them. */
+export function playlistFromWorks(works: Work[]): AudioTrack[] {
+  return works.flatMap((work) => {
+    const track = work.type === 'music' ? trackFromWork(work as WorkOf<'music'>) : undefined;
+    return track?.kind === 'audio' ? [track] : [];
+  });
 }

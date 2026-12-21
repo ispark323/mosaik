@@ -1,5 +1,6 @@
 /* Default theme tokens. Components only use these variables. */
 :root {
+  color-scheme: dark;
   --color-bg: #0c0c10;
   --color-surface: #16161c;
   --color-surface-2: #1f1f27;
@@ -7,18 +8,20 @@
   --color-muted: #9a978f;
   --color-border: #2a2a33;
   --color-focus: #ffffff;
-
-  --type-writing: #f2c94c;
-  --type-art: #ff6b5e;
-  --type-music: #8b6cff;
-  --type-paper: #3ed1b8;
-  --type-project: #4ea8ff;
+  /* Frame around the panels, and text/shade laid over cover images. */
+  --color-ground: #1d1c1b;
+  --color-on-media: #fdf5ef;
+  --color-ink: #0c0b0a;
+  --bar-media: rgb(12 11 10 / 0.78);
+  --shade-media: rgb(6 5 4 / 0.46);
+  --shade-media-edge: rgb(6 5 4 / 0.55);
 
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Noto Sans KR', system-ui, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-mono:
+    'JetBrains Mono Variable', 'Pretendard Variable', Pretendard, ui-monospace, 'SF Mono', Menlo, monospace;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -42,5 +45,38 @@
   --content-width: 72rem;
   --prose-width: 42rem;
   --player-height: 72px;
+  --frame-pad: 8px;
+  --panel-pad: 28px;
+  --panel-radius: 8px;
+  --panel-split: 42fr 58fr;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Type colours; .on-media keeps the bright set over covers in either scheme. */
+:root,
+.on-media {
+  --type-writing: #f2c94c;
+  --type-art: #ff6b5e;
+  --type-music: #8b6cff;
+  --type-paper: #3ed1b8;
+  --type-project: #4ea8ff;
+}
+
+/* Inverted colours: the visitor's choice, set by src/scripts/scheme.ts. */
+:root[data-scheme='light'] {
+  color-scheme: light;
+  --color-bg: #faf5f0;
+  --color-surface: #f2ebe4;
+  --color-surface-2: #e7dfd6;
+  --color-fg: #17110c;
+  --color-muted: #746b62;
+  --color-border: #d9cfc4;
+  --color-focus: #17110c;
+  --color-ground: #ded6cd;
+
+  --type-writing: #a87700;
+  --type-art: #d3402f;
+  --type-music: #6a45f0;
+  --type-paper: #0c8570;
+  --type-project: #1a6fd0;
 }

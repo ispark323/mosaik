@@ -3,7 +3,7 @@ type: paper
 title: 'A Sample Paper on Multi-Genre Portfolios'
 date: 2026-06-15
 tags: [sample, hci]
-cover: /samples/sample-paper.svg
+cover: /samples/sample-paper.webp
 summary: Placeholder paper entry showing PDF, arXiv and citation copy.
 venue: Sample Conference 2026
 authors: [Ian, Coauthor A.]

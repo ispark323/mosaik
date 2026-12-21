@@ -1,28 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/hero/Hero.astro';
-import TypeFilter from '../components/work/TypeFilter.astro';
-import WorkGrid from '../components/work/WorkGrid.astro';
+import HomeStage from '../components/home/HomeStage.astro';
 import { siteConfig } from '../../site.config';
-import { countByType, getWorks, type WorkOf } from '../lib/content';
-import { trackFromWork, type Track } from '../lib/player';
-import { t } from '../lib/i18n';
+import { getWorks } from '../lib/content';
+import { navItems } from '../lib/nav';
+import { playlistFromWorks } from '../lib/player';
+
+/** Every cover is a full-panel image, so the home shows the latest few. */
+const MAX_WORKS = 12;
 
 const lang = siteConfig.defaultLang;
 const works = await getWorks();
-const counts = countByType(works);
-const tracks: Record<string, Track> = {};
-for (const w of works) {
-  if (w.type !== 'music') continue;
-  const track = trackFromWork(w as WorkOf<'music'>);
-  if (track) tracks[w.slug] = track;
-}
 ---
 
-<BaseLayout lang={lang}>
-  <Hero counts={counts} lang={lang} />
-  <div class="container">
-    <TypeFilter counts={counts} lang={lang} />
-    <WorkGrid works={works} lang={lang} tracks={tracks} playLabel={t('work.play', lang)} byYear />
-  </div>
+<BaseLayout lang={lang} bare>
+  <HomeStage
+    name={siteConfig.name}
+    tagline={siteConfig.tagline[lang]}
+    works={works.slice(0, MAX_WORKS)}
+    nav={navItems(lang)}
+    lang={lang}
+    contact={siteConfig.social[0]}
+    sound={playlistFromWorks(works).length > 0}
+  />
 </BaseLayout>

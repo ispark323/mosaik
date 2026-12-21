@@ -3,7 +3,7 @@ type: writing
 title: On making many things
 date: 2026-10-02
 tags: [sample, essay]
-cover: /samples/on-making-many-things.svg
+cover: /samples/on-making-many-things.webp
 summary: A short note on working across media without picking one.
 lang: en
 ---

@@ -6,6 +6,10 @@ import { t } from '../lib/i18n';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import AudioPlayer from '../components/player/AudioPlayer';
+import { getWorksByType } from '../lib/content';
+import { playlistFromWorks } from '../lib/player';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/global.css';
 
 interface Props {
@@ -13,12 +17,16 @@ interface Props {
   description?: string;
   image?: string;
   lang?: Lang;
+  /** The page brings its own navigation (home): no header or footer. */
+  bare?: boolean;
 }
 
 const lang = Astro.props.lang ?? siteConfig.defaultLang;
 const title = Astro.props.title ? `${Astro.props.title} — ${siteConfig.name}` : siteConfig.name;
 const description = Astro.props.description ?? siteConfig.description[lang];
 const image = Astro.props.image ? new URL(Astro.props.image, Astro.site).href : undefined;
+const { bare = false } = Astro.props;
+const playlist = playlistFromWorks(await getWorksByType('music'));
 const themeCss = getThemeCss(siteConfig.theme);
 const playerLabels = {
   close: t('player.close', lang),
@@ -43,20 +51,35 @@ const playerLabels = {
     {image && <meta property="og:image" content={image} />}
     <meta name="theme-color" content="#0c0c10" />
     <Fragment set:html={`<style>${themeCss}</style>`} />
+    <script is:inline>
+      // Before first paint; scheme.ts keeps it in place across navigations.
+      try {
+        if (localStorage.getItem('scheme') === 'light') document.documentElement.dataset.scheme = 'light';
+      } catch {
+        /* storage blocked: keep the defaults */
+      }
+    </script>
     <ClientRouter />
   </head>
   <body>
     <a class="visually-hidden" href="#main">
       Skip to content
     </a>
-    <Header lang={lang} />
+    {!bare && <Header lang={lang} />}
     <main id="main">
       <slot />
     </main>
-    <Footer />
-    <AudioPlayer client:idle transition:persist="audio-player" labels={playerLabels} />
+    {!bare && <Footer />}
+    <AudioPlayer
+      client:idle
+      transition:persist="audio-player"
+      labels={playerLabels}
+      playlist={playlist}
+      artist={siteConfig.name}
+    />
     <script>
       import '../scripts/motion';
+      import '../scripts/scheme';
     </script>
   </body>
 </html>
