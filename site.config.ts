@@ -16,6 +16,9 @@ export interface BackgroundTrack {
   artist: string;
   /** Media key or root-relative URL. */
   audio: string;
+  /** Precomputed waveform JSON, and the length in seconds it covers. */
+  peaks?: string;
+  duration?: number;
   /** Where the recording and its licence are described. */
   source: string;
 }
@@ -61,6 +64,16 @@ export const siteConfig: SiteConfig = {
   about: {
     ko: '여러 장르를 오가며 만듭니다. 이 페이지는 자기소개로 바꿔 주세요.',
     en: 'I make things across several media. Replace this with your bio.',
+  },
+  // CC0 recording by Wikimedia Commons user Fopseh.
+  background: {
+    title: 'Cello Suite No. 1 in G Major: Prélude',
+    artist: 'J. S. Bach · Chris (Fopseh)',
+    audio: '/audio/bach-cello-suite-1-prelude.m4a',
+    peaks: '/audio/bach-cello-suite-1-prelude.peaks.json',
+    duration: 154.7,
+    source:
+      'https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg',
   },
   hero: { mode: '3d' },
 };

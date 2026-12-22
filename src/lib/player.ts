@@ -42,8 +42,10 @@ export function trackFromWork(work: WorkOf<'music'>): Track | undefined {
 /** What the sound button plays: the background track if there is one, else my own music. */
 export function playlistFor(works: Work[], background?: BackgroundTrack): AudioTrack[] {
   if (!background) return playlistFromWorks(works);
-  const { title, artist, audio, source } = background;
-  return [{ kind: 'audio', src: mediaUrl(audio), title, artist, href: source }];
+  const { title, artist, audio, peaks, duration, source } = background;
+  return [
+    { kind: 'audio', src: mediaUrl(audio), peaks: mediaUrl(peaks), duration, title, artist, href: source },
+  ];
 }
 
 /** Self-hosted tracks in order. Mixcloud embeds are left out: the page cannot control them. */
