@@ -1,32 +1,30 @@
 ---
 /**
- * /works/<type>  → filtered list
- * /works/<slug>  → detail page (layout per type)
+ * /works/<type>  → works of one type
+ * /works/<slug>  → detail page (facts and extras per type)
  * One route so the two never collide; slugs equal to a type name are rejected.
  */
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import TypeFilter from '../../components/work/TypeFilter.astro';
-import WorkGrid from '../../components/work/WorkGrid.astro';
-import WorkHeader from '../../components/detail/WorkHeader.astro';
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import MosaicFrame from '../../components/panel/MosaicFrame.astro';
+import CoverTile from '../../components/work/CoverTile.astro';
+import WorkIntro from '../../components/detail/WorkIntro.astro';
 import ArtGallery from '../../components/detail/ArtGallery.astro';
-import MusicPanel from '../../components/detail/MusicPanel.astro';
-import PaperPanel from '../../components/detail/PaperPanel.astro';
-import ProjectPanel from '../../components/detail/ProjectPanel.astro';
+import Citation from '../../components/detail/Citation.astro';
 import { siteConfig } from '../../../site.config';
 import {
   WORK_TYPES,
-  countByType,
   getWork,
   getWorkBody,
   getWorks,
+  getWorksByType,
   isWorkType,
   type Work,
   type WorkOf,
   type WorkType,
 } from '../../lib/content';
-import { trackFromWork, type Track } from '../../lib/player';
+import { trackFromWork } from '../../lib/player';
 import { mediaUrl } from '../../lib/media';
-import { t, typeLabel } from '../../lib/i18n';
+import { formatDate, t, typeLabel } from '../../lib/i18n';
 
 export async function getStaticPaths() {
   const works = await getWorks();
@@ -40,88 +38,152 @@ export async function getStaticPaths() {
 
 const lang = siteConfig.defaultLang;
 const id = Astro.params.id ?? '';
-
-const musicTrack = (w: Work): Track | undefined =>
-  w.type === 'music' ? trackFromWork(w as WorkOf<'music'>) : undefined;
+const musicTrack = (w: Work) => (w.type === 'music' ? trackFromWork(w as WorkOf<'music'>) : undefined);
 
 let listType: WorkType | undefined;
 let listWorks: Work[] = [];
-let counts = countByType([]);
-const tracks: Record<string, Track> = {};
 let work: Work | undefined;
+let next: Work | undefined;
 let Body: Awaited<ReturnType<typeof getWorkBody>>;
-let detailTrack: Track | undefined;
 
 if (isWorkType(id)) {
   listType = id;
-  const all = await getWorks();
-  counts = countByType(all);
-  listWorks = all.filter((w) => w.type === id);
-  for (const w of listWorks) {
-    const track = musicTrack(w);
-    if (track) tracks[w.slug] = track;
-  }
+  listWorks = await getWorksByType(id);
 } else {
   work = await getWork(id);
   if (!work) return Astro.redirect('/404');
   Body = await getWorkBody(id);
-  detailTrack = musicTrack(work);
+  const all = await getWorks();
+  next = all[(all.findIndex((w) => w.slug === id) + 1) % all.length];
+  if (next?.slug === id) next = undefined;
 }
 ---
 
 {listType && (
-  <BaseLayout title={typeLabel(listType, lang)} lang={lang}>
-    <div class={`container type-${listType}`}>
-      <h1 class="list-title">
-        <span class="dot" aria-hidden="true" />
-        {typeLabel(listType, lang)}
-      </h1>
-      <TypeFilter counts={counts} lang={lang} current={listType} />
-      <WorkGrid works={listWorks} lang={lang} tracks={tracks} playLabel={t('work.play', lang)} />
-    </div>
-  </BaseLayout>
+  <PanelLayout
+    title={typeLabel(listType, lang)}
+    current={`/works/${listType}`}
+    type={listType}
+    onMedia={listWorks.length > 0}
+  >
+    <span slot="note">{String(listWorks.length).padStart(2, '0')}</span>
+    <Fragment slot="side">
+      <MosaicFrame />
+      <h1 class="list-title">{typeLabel(listType, lang)}</h1>
+    </Fragment>
+    {listWorks.map((w, i) => (
+      <CoverTile
+        work={w}
+        lang={lang}
+        eyebrow={String(i + 1).padStart(2, '0')}
+        track={musicTrack(w)}
+        playLabel={t('work.play', lang)}
+        eager={i < 2}
+      />
+    ))}
+    {listWorks.length === 0 && <div class="text empty">{t('work.empty', lang)}</div>}
+  </PanelLayout>
 )}
 {work && (
-  <BaseLayout
+  <PanelLayout
     title={work.title}
     description={work.summary}
     image={mediaUrl(work.cover)}
-    lang={work.lang ?? lang}
+    contentLang={work.lang}
+    current={`/works/${work.type}`}
+    exact={false}
+    type={work.type}
+    onMedia
+    coverFirst
   >
-    <article class={`container type-${work.type}`}>
-      <WorkHeader work={work} lang={lang} />
-      {work.type === 'music' && (
-        <MusicPanel
-          track={detailTrack}
-          label={t(work.mixcloudUrl && !work.audio ? 'work.playMix' : 'work.play', lang)}
-        />
-      )}
-      {work.type === 'paper' && <PaperPanel work={work} lang={lang} />}
-      {work.type === 'project' && <ProjectPanel work={work} lang={lang} />}
-      {Body && (
-        <div class="prose body">
-          <Body />
-        </div>
-      )}
-      {work.type === 'art' && <ArtGallery work={work} />}
-    </article>
-  </BaseLayout>
+    <Fragment slot="note">
+      <a class="mark" href={`/works/${work.type}`}>
+        {typeLabel(work.type, lang)}
+      </a>
+      <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>
+    </Fragment>
+    <WorkIntro slot="side" work={work} lang={lang} track={musicTrack(work)} />
+    <div class="cover" transition:name={`cover-${work.slug}`}>
+      <img src={mediaUrl(work.cover)} alt="" fetchpriority="high" />
+    </div>
+    <div class="text">
+      <div class="prose">{Body && <Body />}</div>
+      {work.type === 'paper' && work.bibtex && <Citation bibtex={work.bibtex} lang={lang} />}
+    </div>
+    {work.type === 'art' && <ArtGallery work={work} />}
+    {next && (
+      <div class="next">
+        <CoverTile work={next} lang={lang} eyebrow={t('work.next', lang)} />
+      </div>
+    )}
+  </PanelLayout>
 )}
 
 <style>
   .list-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+  .mark {
+    margin-right: var(--space-4);
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+  .cover {
+    position: relative;
+    height: 74svh;
+    overflow: hidden;
+    border-radius: var(--panel-radius);
+    background: var(--color-surface-2);
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--shade-media-edge), transparent 9rem);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .text {
+    flex: 1 0 auto;
+    padding: clamp(var(--space-8), 6vw, 6rem) var(--panel-pad);
+    border-radius: var(--panel-radius);
+    background: var(--color-bg);
+    transition: background-color 0.5s;
+  }
+  .text .prose {
+    margin-inline: auto;
+  }
+  /* A work with images only has no text panel. */
+  .text:not(.empty):not(:has(.prose > *, .cite)) {
+    display: none;
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+    color: var(--color-muted);
+  }
+  .next {
+    --tile-height: 46svh;
     display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    font-size: var(--text-hero);
-    margin: var(--space-8) 0;
-    letter-spacing: -0.05em;
+    flex-direction: column;
   }
-  .list-title .dot {
-    width: 0.3em;
-    height: 0.3em;
-  }
-  .body {
-    margin-top: var(--space-8);
+  @media (max-width: 900px) {
+    .cover {
+      height: 62svh;
+    }
+    .cover::after {
+      display: none;
+    }
+    .text {
+      flex-grow: 0;
+      padding: var(--space-8) var(--space-4) var(--space-12);
+    }
   }
 </style>

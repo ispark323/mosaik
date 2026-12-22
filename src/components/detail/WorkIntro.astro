@@ -1,0 +1,147 @@
+---
+/** Left panel of a work: title, summary, the facts of its type, and what you can do with it. */
+import type { Lang } from '../../../site.config';
+import type { Work } from '../../lib/content/types';
+import type { Track } from '../../lib/player';
+import { mediaUrl } from '../../lib/media';
+import { formatDuration, t } from '../../lib/i18n';
+import PlayButton from '../player/PlayButton.astro';
+
+interface Props {
+  work: Work;
+  lang: Lang;
+  track?: Track;
+}
+const { work, lang, track } = Astro.props;
+
+const facts: [string, string | undefined][] = [];
+const links: { label: string; url: string }[] = [];
+switch (work.type) {
+  case 'writing':
+    facts.push([
+      t('fact.reading', lang),
+      work.readingTime
+        ? `${work.readingTime}${lang === 'ko' ? '' : ' '}${t('work.minRead', lang)}`
+        : undefined,
+    ]);
+    break;
+  case 'art':
+    facts.push([t('fact.medium', lang), work.medium]);
+    break;
+  case 'music':
+    facts.push([t('fact.duration', lang), work.duration ? formatDuration(work.duration) : undefined]);
+    break;
+  case 'paper':
+    facts.push([t('fact.authors', lang), work.authors.join(', ')], [t('fact.venue', lang), work.venue]);
+    if (work.pdf) links.push({ label: t('paper.pdf', lang), url: mediaUrl(work.pdf) });
+    if (work.arxiv) {
+      const url = work.arxiv.startsWith('http') ? work.arxiv : `https://arxiv.org/abs/${work.arxiv}`;
+      links.push({ label: t('paper.arxiv', lang), url });
+    }
+    break;
+  case 'project':
+    facts.push(
+      [t('fact.status', lang), work.status && t(`project.status.${work.status}`, lang)],
+      [t('fact.stack', lang), work.stack.join(', ')],
+    );
+    links.push(...work.links);
+    break;
+}
+facts.push([t('fact.tags', lang), work.tags.join(', ')]);
+const shown = facts.filter(([, value]) => value);
+---
+
+<div class="intro">
+  <div class="words">
+    <h1>{work.title}</h1>
+    <p>{work.summary}</p>
+  </div>
+  {(track || links.length > 0) && (
+    <div class="actions">
+      {track && (
+        <PlayButton track={track} label={t(track.kind === 'mixcloud' ? 'work.playMix' : 'work.play', lang)} />
+      )}
+      {links.map((link) => (
+        <a class="button" href={link.url} target="_blank" rel="noopener">
+          {link.label} ↗
+        </a>
+      ))}
+    </div>
+  )}
+  {shown.length > 0 && (
+    <dl>
+      {shown.map(([label, value]) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</div>
+
+<style>
+  .intro {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+  .words {
+    margin-block: auto;
+    padding-block: var(--space-6);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: var(--space-6) 0 0;
+    max-width: 30rem;
+    color: var(--color-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+  dt {
+    color: var(--color-muted);
+  }
+  dd {
+    margin: 0;
+  }
+  @media (max-width: 900px) {
+    .intro {
+      overflow: visible;
+    }
+    .words {
+      padding-block: var(--space-4) 0;
+    }
+  }
+</style>

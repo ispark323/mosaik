@@ -8,19 +8,24 @@ import SoundButton from './SoundButton.astro';
 interface Props {
   items: NavItem[];
   current: string;
+  exact?: boolean;
+  /** What the closed bar says. */
+  label: string;
+  /** Offer the switch to the mosaic (home). */
+  mosaic?: boolean;
   lang: Lang;
   sound: boolean;
 }
-const { items, current, lang, sound } = Astro.props;
+const { items, current, exact = true, label, mosaic = false, lang, sound } = Astro.props;
 ---
 
 <div class="veil" data-veil></div>
 <nav class="bar" aria-label="Primary">
-  <div class="sheet" data-sheet id="home-sheet" inert>
+  <div class="sheet" data-sheet id="menu-sheet" inert>
     <ul>
       {items.map((item, i) => (
         <li style={`--i:${i}`}>
-          <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+          <a href={item.href} aria-current={item.href === current ? (exact ? 'page' : 'true') : undefined}>
             {item.label}
           </a>
         </li>
@@ -28,26 +33,28 @@ const { items, current, lang, sound } = Astro.props;
     </ul>
   </div>
   <div class="row">
-    <button type="button" class="menu" data-menu aria-expanded="false" aria-controls="home-sheet">
+    <button type="button" class="menu" data-menu aria-expanded="false" aria-controls="menu-sheet">
       <span class="icon" aria-hidden="true"></span>
       <span
         data-menu-label
-        data-work={t('nav.work', lang)}
+        data-current={label}
         data-mosaic={t('nav.mosaic', lang)}
         data-close={t('nav.close', lang)}
       >
-        {t('nav.work', lang)}
+        {label}
       </span>
     </button>
     <div class="squares" data-squares>
-      <button type="button" data-view-toggle aria-pressed="false" aria-label={t('nav.mosaic', lang)}>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path
-            d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6z"
-            fill="currentColor"
-          ></path>
-        </svg>
-      </button>
+      {mosaic && (
+        <button type="button" data-view-toggle aria-pressed="false" aria-label={t('nav.mosaic', lang)}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6z"
+              fill="currentColor"
+            ></path>
+          </svg>
+        </button>
+      )}
       <button type="button" data-scheme-toggle aria-pressed="false" aria-label={t('home.invert', lang)}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M1 1h14v14H1z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
@@ -67,7 +74,7 @@ const { items, current, lang, sound } = Astro.props;
   @media (max-width: 900px) {
     .veil {
       display: block;
-      position: absolute;
+      position: fixed;
       inset: 0;
       z-index: 19;
       visibility: hidden;
@@ -77,10 +84,10 @@ const { items, current, lang, sound } = Astro.props;
     }
     .bar {
       display: block;
-      position: absolute;
+      position: fixed;
       z-index: 20;
       left: 50%;
-      bottom: max(var(--space-4), env(safe-area-inset-bottom));
+      bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + var(--player-space));
       width: min(100% - 2 * var(--space-4), 24rem);
       transform: translateX(-50%);
       overflow: hidden;
@@ -127,7 +134,7 @@ const { items, current, lang, sound } = Astro.props;
     transform: translateY(110%);
     transition: transform 0.3s;
   }
-  li a[aria-current='page'] {
+  li a[aria-current] {
     opacity: 1;
   }
   :global([data-menu-open]) .sheet {

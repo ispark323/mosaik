@@ -1,0 +1,114 @@
+---
+/** A work as a full-width cover panel with its title over it. */
+import type { Lang } from '../../../site.config';
+import type { Work } from '../../lib/content/types';
+import type { Track } from '../../lib/player';
+import { mediaUrl } from '../../lib/media';
+import { formatDate, typeLabel } from '../../lib/i18n';
+import PlayButton from '../player/PlayButton.astro';
+
+interface Props {
+  work: Work;
+  lang: Lang;
+  /** Small line above the title; the type by default. */
+  eyebrow?: string;
+  track?: Track;
+  playLabel?: string;
+  eager?: boolean;
+}
+const { work, lang, eyebrow, track, playLabel = '', eager = false } = Astro.props;
+---
+
+<article class={`tile on-media type-${work.type}`} data-tile>
+  <a href={`/works/${work.slug}`}>
+    <div class="cover" transition:name={`cover-${work.slug}`}>
+      <img src={mediaUrl(work.cover)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    </div>
+    <div class="caption">
+      <span class="mark">{eyebrow ?? typeLabel(work.type, lang)}</span>
+      <h2>{work.title}</h2>
+      <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>
+    </div>
+  </a>
+  {track && (
+    <div class="play">
+      <PlayButton track={track} label={playLabel} compact />
+    </div>
+  )}
+</article>
+
+<style>
+  .tile {
+    position: relative;
+    flex: 1 0 var(--tile-height, 62svh);
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--panel-radius);
+    background: var(--color-bg);
+    color: var(--color-on-media);
+  }
+  a {
+    display: grid;
+    text-decoration: none;
+  }
+  a:focus-visible {
+    outline-offset: -6px;
+  }
+  .cover {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--shade-media-edge), transparent 9rem), var(--shade-media);
+    transition: opacity 0.6s;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.2s var(--ease-out);
+  }
+  .tile:hover img {
+    transform: scale(1.03);
+  }
+  .tile:hover .cover::after {
+    opacity: 0.75;
+  }
+  .caption {
+    position: relative;
+    align-self: end;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--panel-pad);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+  .mark {
+    grid-column: 1 / -1;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .play {
+    position: absolute;
+    right: var(--panel-pad);
+    bottom: calc(var(--panel-pad) + 2.5rem);
+  }
+  @media (max-width: 900px) {
+    .tile {
+      --panel-pad: var(--space-4);
+    }
+  }
+</style>

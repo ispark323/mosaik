@@ -1,0 +1,152 @@
+---
+/**
+ * Every page but the home: the left panel stays put while the panels on the right scroll with
+ * the document. Slots: `note` (top right of the left panel), `side` (its middle), default (right).
+ */
+import { siteConfig, type Lang } from '../../site.config';
+import BaseLayout from './BaseLayout.astro';
+import SidePanel from '../components/panel/SidePanel.astro';
+import PanelNav from '../components/panel/PanelNav.astro';
+import MenuBar from '../components/panel/MenuBar.astro';
+import type { WorkType } from '../lib/content/types';
+import { getWorksByType } from '../lib/content';
+import { navItems } from '../lib/nav';
+import { playlistFromWorks } from '../lib/player';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  /** Language of the content; the interface uses the site's. */
+  contentLang?: Lang;
+  /** Nav item this page belongs to. */
+  current: string;
+  exact?: boolean;
+  type?: WorkType;
+  /** The first panel on the right is a cover: light navigation text over it. */
+  onMedia?: boolean;
+  /** Small screens: the first right panel comes before the left one. */
+  coverFirst?: boolean;
+}
+const {
+  title,
+  description,
+  image,
+  contentLang,
+  current,
+  exact = true,
+  type,
+  onMedia = false,
+  coverFirst = false,
+} = Astro.props;
+const lang = siteConfig.defaultLang;
+const nav = navItems(lang);
+const sound = playlistFromWorks(await getWorksByType('music')).length > 0;
+---
+
+<BaseLayout title={title} description={description} image={image} lang={contentLang ?? lang}>
+  <div class:list={['page', type && `type-${type}`, { 'cover-first': coverFirst }]} data-page>
+    <div class="side">
+      <SidePanel name={siteConfig.name} homeLink lang={lang} sound={sound}>
+        <slot name="note" slot="note" />
+        <slot name="side" />
+      </SidePanel>
+    </div>
+    <div class="stage">
+      <div class:list={['nav', { 'over-media': onMedia }]}>
+        <PanelNav items={nav} current={current} exact={exact} contact={siteConfig.social[0]} />
+      </div>
+      <slot />
+    </div>
+    <MenuBar
+      items={nav}
+      current={current}
+      exact={exact}
+      label={nav.find((item) => item.href === current)?.label ?? title}
+      lang={lang}
+      sound={sound}
+    />
+  </div>
+</BaseLayout>
+<script>
+  import '../scripts/page';
+</script>
+
+<style>
+  .page {
+    --view: calc(100svh - 2 * var(--frame-pad) - var(--player-space));
+    display: grid;
+    grid-template-columns: var(--panel-split);
+    gap: var(--frame-pad);
+    min-height: 100svh;
+    padding: var(--frame-pad);
+    background: var(--color-ground);
+  }
+  .side {
+    position: sticky;
+    top: var(--frame-pad);
+    align-self: start;
+    display: grid;
+    height: var(--view);
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--panel-radius);
+    background: var(--color-bg);
+    transition: background-color 0.5s;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--frame-pad);
+    min-width: 0;
+  }
+  .nav {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+  }
+  .over-media {
+    color: var(--color-on-media);
+  }
+
+  @media (max-width: 900px) {
+    .page {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0 0 calc(52px + 2 * var(--space-4) + env(safe-area-inset-bottom));
+      background: var(--color-bg);
+    }
+    .side {
+      --panel-pad: var(--space-4);
+      position: static;
+      align-self: stretch;
+      height: auto;
+      border-radius: 0;
+    }
+    .side :global(.foot),
+    .side :global(.middle) {
+      display: none;
+    }
+    .stage {
+      flex: 1;
+      gap: var(--frame-pad);
+    }
+    .stage > :global(*) {
+      border-radius: 0;
+    }
+    .nav {
+      display: none;
+    }
+    .cover-first .stage {
+      display: contents;
+    }
+    .cover-first .side {
+      order: 1;
+    }
+    .cover-first .stage > :global(* ~ * ~ *) {
+      order: 2;
+    }
+  }
+</style>

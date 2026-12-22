@@ -1,6 +1,6 @@
 .player {
   position: fixed;
-  inset: auto 0 0 0;
+  inset: auto var(--frame-pad) var(--frame-pad);
   z-index: 50;
   height: var(--player-height);
   display: flex;
@@ -9,7 +9,8 @@
   padding: 0 var(--space-4);
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   backdrop-filter: blur(16px);
-  border-top: 1px solid var(--color-border);
+  border-radius: var(--panel-radius);
+  font-family: var(--font-mono);
 }
 .player-cover {
   width: 48px;
@@ -20,8 +21,7 @@
 .player-title {
   flex: 0 1 14rem;
   min-width: 0;
-  font-weight: 600;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -34,16 +34,15 @@
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: transparent;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: color-mix(in srgb, currentColor 10%, transparent);
   color: var(--color-fg);
   cursor: pointer;
   font-size: 1.25rem;
 }
 .player-toggle {
   background: var(--type-music);
-  border-color: var(--type-music);
   color: var(--color-bg);
 }
 .player-wave {

@@ -2,7 +2,8 @@
 import type { Lang } from '../../../site.config';
 import type { Work } from '../../lib/content/types';
 import { t } from '../../lib/i18n';
-import SoundButton from './SoundButton.astro';
+import MosaicFrame from '../panel/MosaicFrame.astro';
+import SidePanel from '../panel/SidePanel.astro';
 
 interface Props {
   name: string;
@@ -14,13 +15,9 @@ interface Props {
 const { name, tagline, works, lang, sound } = Astro.props;
 ---
 
-<section class="panel" aria-label={t('nav.mosaic', lang)}>
-  <div class="top">
-    <strong>{name}</strong>
-    <span>{tagline}</span>
-  </div>
-  <div class="middle">
-    <canvas data-mosaic aria-hidden="true"></canvas>
+<SidePanel name={name} label={t('nav.mosaic', lang)} lang={lang} sound={sound}>
+  <span slot="note">{tagline}</span>
+  <MosaicFrame>
     <ul class="works" aria-label={t('home.works', lang)}>
       {works.map((w, i) => (
         <li class={`type-${w.type}`}>
@@ -28,57 +25,10 @@ const { name, tagline, works, lang, sound } = Astro.props;
         </li>
       ))}
     </ul>
-  </div>
-  <div class="foot">
-    <button type="button" class="invert" data-scheme-toggle aria-pressed="false">
-      {t('home.invert', lang)}
-    </button>
-    {sound && <SoundButton label={t('home.sound', lang)} text />}
-  </div>
-</section>
+  </MosaicFrame>
+</SidePanel>
 
 <style>
-  .panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    padding: var(--panel-pad);
-    min-height: 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-  }
-  .top,
-  .foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-6);
-  }
-  .top strong {
-    font-weight: 500;
-    text-transform: uppercase;
-  }
-  .top span {
-    color: var(--color-muted);
-    text-align: right;
-    text-wrap: balance;
-  }
-  .middle {
-    flex: 1;
-    min-height: 0;
-    container-type: size;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-6);
-  }
-  canvas {
-    /* 4:5, as large as fits either way, leaving room for the row of works. */
-    width: min(78cqw, (88cqh - 4rem) * 0.8);
-    aspect-ratio: 4 / 5;
-  }
   .works {
     display: flex;
     flex-wrap: wrap;
@@ -113,13 +63,5 @@ const { name, tagline, works, lang, sound } = Astro.props;
   .works button[aria-current='true']::before {
     opacity: 1;
     transform: scale(1.75);
-  }
-  .invert {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
   }
 </style>

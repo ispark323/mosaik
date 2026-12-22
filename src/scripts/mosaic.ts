@@ -17,6 +17,16 @@ interface Tile {
   start: number;
 }
 
+/** Resolves once an image has loaded or failed; starts lazy ones. */
+export const loaded = (img: HTMLImageElement) =>
+  img.complete && img.naturalWidth
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        img.loading = 'eager';
+        img.addEventListener('load', () => resolve(), { once: true });
+        img.addEventListener('error', () => resolve(), { once: true });
+      });
+
 export class Mosaic {
   private ctx: CanvasRenderingContext2D | null;
   private tiles: Tile[] = Array.from({ length: COLS * ROWS }, () => ({ from: null, to: null, start: 0 }));

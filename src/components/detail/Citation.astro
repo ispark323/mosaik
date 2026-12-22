@@ -1,0 +1,65 @@
+---
+import type { Lang } from '../../../site.config';
+import { t } from '../../lib/i18n';
+
+interface Props {
+  bibtex: string;
+  lang: Lang;
+}
+const { bibtex, lang } = Astro.props;
+---
+
+<section class="cite">
+  <div class="cite-head">
+    <h2>{t('paper.cite', lang)}</h2>
+    <button
+      type="button"
+      class="button"
+      data-copy-target="bibtex"
+      data-copied-label={t('paper.copied', lang)}
+    >
+      {t('paper.copy', lang)}
+    </button>
+  </div>
+  <pre id="bibtex">{bibtex.trim()}</pre>
+</section>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-target]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const source = document.getElementById(button.dataset.copyTarget ?? '');
+        if (!source) return;
+        await navigator.clipboard.writeText(source.textContent ?? '');
+        const original = button.textContent;
+        button.textContent = button.dataset.copiedLabel ?? 'Copied';
+        setTimeout(() => (button.textContent = original), 1600);
+      });
+    });
+  });
+</script>
+
+<style>
+  .cite {
+    max-width: var(--prose-width);
+    margin: var(--space-12) auto 0;
+  }
+  .cite-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h2 {
+    font-size: var(--text-lg);
+    margin: 0;
+  }
+  pre {
+    margin: var(--space-3) 0 0;
+    padding: var(--space-4);
+    overflow-x: auto;
+    border-radius: var(--panel-radius);
+    background: var(--color-surface);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+</style>

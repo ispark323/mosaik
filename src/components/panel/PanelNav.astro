@@ -1,0 +1,65 @@
+---
+/** Navigation across the top of the right panel. Hidden on small screens, where MenuBar takes over. */
+import type { SocialLink } from '../../../site.config';
+import type { NavItem } from '../../lib/nav';
+
+interface Props {
+  items: NavItem[];
+  current: string;
+  /** The current page is that item itself, not something under it. */
+  exact?: boolean;
+  contact?: SocialLink;
+}
+const { items, current, exact = true, contact } = Astro.props;
+---
+
+<header class="head">
+  <nav aria-label="Primary">
+    {items.map((item) => (
+      <a href={item.href} aria-current={item.href === current ? (exact ? 'page' : 'true') : undefined}>
+        {item.label}
+      </a>
+    ))}
+  </nav>
+  {contact && (
+    <a href={contact.url} rel="me noopener" target="_blank">
+      {contact.label} ↗
+    </a>
+  )}
+</header>
+
+<style>
+  .head {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding: var(--panel-pad);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    pointer-events: none;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+  a {
+    text-decoration: none;
+    pointer-events: auto;
+    opacity: 0.72;
+    transition: opacity 0.3s;
+  }
+  a:hover,
+  a[aria-current] {
+    opacity: 1;
+  }
+  @media (max-width: 900px) {
+    .head {
+      display: none;
+    }
+  }
+</style>

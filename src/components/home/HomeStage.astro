@@ -10,7 +10,8 @@ import type { NavItem } from '../../lib/nav';
 import { mediaUrl } from '../../lib/media';
 import { t, typeLabel } from '../../lib/i18n';
 import MosaicPanel from './MosaicPanel.astro';
-import HomeBar from './HomeBar.astro';
+import MenuBar from '../panel/MenuBar.astro';
+import PanelNav from '../panel/PanelNav.astro';
 
 interface Props {
   name: string;
@@ -34,20 +35,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
       <MosaicPanel name={name} tagline={tagline} works={works} lang={lang} sound={sound} />
     </div>
     <div class="stage on-media">
-      <header class="head">
-        <nav aria-label="Primary">
-          {nav.map((item) => (
-            <a href={item.href} aria-current={item.href === '/' ? 'page' : undefined}>
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        {contact && (
-          <a href={contact.url} rel="me noopener" target="_blank">
-            {contact.label} ↗
-          </a>
-        )}
-      </header>
+      <PanelNav items={nav} current="/" contact={contact} />
 
       <div class="scroller" data-scroller>
         {works.map((w, i) => (
@@ -106,7 +94,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
       </div>
     </div>
   </div>
-  <HomeBar items={nav} current="/" lang={lang} sound={sound} />
+  <MenuBar items={nav} current="/" label={t('nav.work', lang)} mosaic lang={lang} sound={sound} />
 </div>
 <script is:inline>
   // Hide the covers until the opening plays; only on the first visit of a session.
@@ -149,35 +137,6 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
   }
   .stage {
     color: var(--color-on-media);
-  }
-
-  .head {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 5;
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-6);
-    padding: var(--panel-pad);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    pointer-events: none;
-  }
-  .head nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
-  }
-  .head a {
-    text-decoration: none;
-    pointer-events: auto;
-    opacity: 0.72;
-    transition: opacity 0.3s;
-  }
-  .head a:hover,
-  .head a[aria-current='page'] {
-    opacity: 1;
   }
 
   .scroller {
@@ -342,6 +301,9 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
   :global(html[data-player='on']:has([data-home]) body) {
     padding-bottom: 0;
   }
+  :global(html[data-player-kind='audio']:has([data-home])) {
+    --player-space: 0px;
+  }
   :global(html[data-player-kind='audio']:has([data-home]) .player) {
     visibility: hidden;
   }
@@ -358,7 +320,6 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
       grid-area: 1 / 1;
       border-radius: 0;
     }
-    .head,
     .cursor,
     .edge {
       display: none;

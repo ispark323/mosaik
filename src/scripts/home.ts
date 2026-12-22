@@ -1,5 +1,6 @@
 /** Home stage: scroll position drives the dial, the mosaic and the current work. */
-import { Mosaic } from './mosaic';
+import { setupBar } from './bar';
+import { loaded, Mosaic } from './mosaic';
 
 const INDEX_KEY = 'home:index';
 const INTRO_KEY = 'home:intro';
@@ -22,15 +23,6 @@ const session = {
   },
 };
 
-const loaded = (img: HTMLImageElement) =>
-  img.complete && img.naturalWidth
-    ? Promise.resolve()
-    : new Promise<void>((resolve) => {
-        img.loading = 'eager';
-        img.addEventListener('load', () => resolve(), { once: true });
-        img.addEventListener('error', () => resolve(), { once: true });
-      });
-
 let teardown: AbortController | null = null;
 
 function setup() {
@@ -38,7 +30,7 @@ function setup() {
   teardown = null;
   const home = document.querySelector<HTMLElement>('[data-home]');
   const scroller = home?.querySelector<HTMLElement>('[data-scroller]');
-  const canvas = home?.querySelector<HTMLCanvasElement>('[data-mosaic]');
+  const canvas = home?.querySelector<HTMLCanvasElement>('canvas[data-mosaic]');
   if (!home || !scroller || !canvas) return;
 
   teardown = new AbortController();
@@ -110,7 +102,7 @@ function setup() {
       'click',
       () => {
         home.dataset.view = 'works';
-        syncBar();
+        bar.sync();
         go(i);
       },
       { signal },
@@ -133,7 +125,6 @@ function setup() {
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape') setMenu(false);
       const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key];
       if (!step || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
@@ -173,39 +164,7 @@ function setup() {
     signal.addEventListener('abort', () => cancelAnimationFrame(raf));
   }
 
-  // Mobile bar.
-  const menu = home.querySelector<HTMLButtonElement>('[data-menu]');
-  const label = home.querySelector<HTMLElement>('[data-menu-label]');
-  const sheet = home.querySelector<HTMLElement>('[data-sheet]');
-  const view = home.querySelector<HTMLButtonElement>('[data-view-toggle]');
-  const squares = home.querySelector<HTMLElement>('[data-squares]');
-  function syncBar() {
-    const open = home!.hasAttribute('data-menu-open');
-    const onMosaic = home!.dataset.view === 'mosaic';
-    menu?.setAttribute('aria-expanded', String(open));
-    view?.setAttribute('aria-pressed', String(onMosaic));
-    if (sheet) sheet.inert = !open;
-    if (squares) squares.inert = open;
-    if (label) {
-      const { close, mosaic: mosaicLabel, work } = label.dataset;
-      label.textContent = (open ? close : onMosaic ? mosaicLabel : work) ?? '';
-    }
-  }
-  function setMenu(open: boolean) {
-    home!.toggleAttribute('data-menu-open', open);
-    syncBar();
-  }
-  menu?.addEventListener('click', () => setMenu(!home.hasAttribute('data-menu-open')), { signal });
-  home.querySelector('[data-veil]')?.addEventListener('click', () => setMenu(false), { signal });
-  view?.addEventListener(
-    'click',
-    () => {
-      home.dataset.view = home.dataset.view === 'mosaic' ? 'works' : 'mosaic';
-      syncBar();
-    },
-    { signal },
-  );
-  syncBar();
+  const bar = setupBar(home, signal);
 
   go(Number(session.get(INDEX_KEY)) || 0, false);
   update();

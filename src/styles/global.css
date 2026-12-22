@@ -23,8 +23,16 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+/* Room the floating player takes at the bottom. */
+html {
+  --player-space: 0px;
+}
+html[data-player='on'] {
+  --player-space: calc(var(--player-height) + var(--frame-pad));
+}
 html[data-player='on'] body {
-  padding-bottom: var(--player-height);
+  padding-bottom: var(--player-space);
+  background: var(--color-ground);
 }
 img,
 svg,
@@ -45,10 +53,6 @@ h2,
 h3 {
   line-height: 1.15;
   letter-spacing: -0.02em;
-}
-.container {
-  width: min(100% - 2 * var(--space-6), var(--content-width));
-  margin-inline: auto;
 }
 .visually-hidden {
   position: absolute;
@@ -77,6 +81,9 @@ h3 {
 .prose {
   max-width: var(--prose-width);
   font-size: 1.0625rem;
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .prose a {
   color: var(--accent, var(--color-fg));
@@ -99,47 +106,36 @@ h3 {
   padding: var(--space-4);
   border-radius: var(--radius-sm);
 }
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose > :last-child {
+  margin-bottom: 0;
+}
 .prose img {
-  border-radius: var(--radius-sm);
+  border-radius: var(--panel-radius);
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  font-size: var(--text-sm);
-  text-decoration: none;
-  color: var(--color-fg);
-  background: transparent;
-}
-.chip[aria-current='page'] {
-  border-color: var(--accent, var(--color-fg));
-}
-.dot {
-  width: 0.6em;
-  height: 0.6em;
-  border-radius: 50%;
-  background: var(--accent, var(--color-muted));
-}
 .button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: 999px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--panel-radius);
   cursor: pointer;
-  border: 1px solid var(--accent, var(--color-border));
-  background: transparent;
-  color: var(--color-fg);
-  font: inherit;
-  font-size: var(--text-sm);
+  border: 0;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
   text-decoration: none;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 .button:hover {
-  background: var(--accent, var(--color-surface-2));
+  background: var(--accent, var(--color-fg));
   color: var(--color-bg);
 }
 

@@ -4,7 +4,6 @@ import type { WorkType } from './content/types';
 export type { Lang };
 
 const strings = {
-  'nav.all': { ko: '전체', en: 'All' },
   'nav.work': { ko: '작업', en: 'Work' },
   'nav.mosaic': { ko: '모자이크', en: 'Mosaic' },
   'nav.close': { ko: '닫기', en: 'Close' },
@@ -19,9 +18,18 @@ const strings = {
   'type.paper': { ko: '논문', en: 'Papers' },
   'type.project': { ko: '프로젝트', en: 'Projects' },
   'work.minRead': { ko: '분 읽기', en: 'min read' },
-  'work.back': { ko: '← 모든 작업', en: '← All work' },
+  'work.next': { ko: '다음 작업', en: 'Next' },
+  'work.empty': { ko: '아직 올린 작업이 없어요', en: 'Nothing here yet' },
   'work.play': { ko: '재생', en: 'Play' },
   'work.playMix': { ko: '믹스 듣기', en: 'Listen to mix' },
+  'fact.reading': { ko: '분량', en: 'Length' },
+  'fact.medium': { ko: '재료', en: 'Medium' },
+  'fact.duration': { ko: '길이', en: 'Duration' },
+  'fact.authors': { ko: '저자', en: 'Authors' },
+  'fact.venue': { ko: '발표', en: 'Venue' },
+  'fact.status': { ko: '상태', en: 'Status' },
+  'fact.stack': { ko: '기술', en: 'Stack' },
+  'fact.tags': { ko: '태그', en: 'Tags' },
   'paper.pdf': { ko: 'PDF', en: 'PDF' },
   'paper.arxiv': { ko: 'arXiv', en: 'arXiv' },
   'paper.cite': { ko: '인용', en: 'Cite' },
@@ -35,6 +43,7 @@ const strings = {
   'player.play': { ko: '재생', en: 'Play' },
   'player.pause': { ko: '일시정지', en: 'Pause' },
   'notFound.title': { ko: '페이지를 찾을 수 없어요', en: 'Page not found' },
+  'notFound.home': { ko: '홈으로', en: 'Go home' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type StringKey = keyof typeof strings;
@@ -51,4 +60,9 @@ export function formatDate(date: Date, lang: Lang): string {
     month: 'short',
     day: 'numeric',
   }).format(date);
+}
+
+/** Seconds → m:ss */
+export function formatDuration(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
 }

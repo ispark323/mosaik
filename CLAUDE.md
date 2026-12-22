@@ -49,8 +49,8 @@ Rules:
 
 - / two panels: mosaic of the current cover on the left, one full-panel cover per work on the right
   (latest 12, scroll-snap). Mobile: covers only, mosaic behind a button in the bottom bar
-- /works/[type] filtered list per type
-- /works/[slug] detail page (layout per type)
+- /works/[type] one cover panel per work of that type; the mosaic follows the one in view
+- /works/[slug] title and facts per type on the left; cover, text and next work on the right
   Both are served by src/pages/works/[id].astro; a slug equal to a type name fails the build.
 - /about
 
@@ -83,6 +83,8 @@ Rules:
 - src/lib/i18n.ts ko/en strings
 - src/themes/<name>/tokens.css design tokens; selected by siteConfig.theme
 - src/components/home/ + src/scripts/home.ts, mosaic.ts two-panel home
+- src/layouts/PanelLayout.astro + src/scripts/page.ts two-panel frame of every other page
+- src/components/panel/ parts both share (side panel, nav, mosaic canvas, mobile menu bar)
 - src/scripts/scheme.ts light/dark switch (data-scheme on <html>)
 - src/scripts/motion.ts lazy-loads GSAP + Lenis on desktop only
 - src/components/hero/ HeroCanvas lazy-loads the R3F scene on desktop only

@@ -1,0 +1,31 @@
+---
+/** The tile canvas, as large as fits its space. Scripts decide what it shows. */
+interface Props {
+  /** Covers to cycle through (src/scripts/page.ts). */
+  covers?: string[];
+}
+const { covers } = Astro.props;
+---
+
+<div class="middle">
+  <canvas data-mosaic data-covers={covers && JSON.stringify(covers)} aria-hidden="true"></canvas>
+  <slot />
+</div>
+
+<style>
+  .middle {
+    flex: 1;
+    min-height: 0;
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+  canvas {
+    /* 4:5, as large as fits either way, leaving room for the row of works. */
+    width: min(78cqw, (88cqh - 4rem) * 0.8);
+    aspect-ratio: 4 / 5;
+  }
+</style>

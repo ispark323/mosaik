@@ -3,8 +3,6 @@ import { ClientRouter } from 'astro:transitions';
 import { siteConfig, type Lang } from '../../site.config';
 import { getThemeCss } from '../themes';
 import { t } from '../lib/i18n';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
 import AudioPlayer from '../components/player/AudioPlayer';
 import { getWorksByType } from '../lib/content';
 import { playlistFromWorks } from '../lib/player';
@@ -17,15 +15,12 @@ interface Props {
   description?: string;
   image?: string;
   lang?: Lang;
-  /** The page brings its own navigation (home): no header or footer. */
-  bare?: boolean;
 }
 
 const lang = Astro.props.lang ?? siteConfig.defaultLang;
 const title = Astro.props.title ? `${Astro.props.title} — ${siteConfig.name}` : siteConfig.name;
 const description = Astro.props.description ?? siteConfig.description[lang];
 const image = Astro.props.image ? new URL(Astro.props.image, Astro.site).href : undefined;
-const { bare = false } = Astro.props;
 const playlist = playlistFromWorks(await getWorksByType('music'));
 const themeCss = getThemeCss(siteConfig.theme);
 const playerLabels = {
@@ -65,11 +60,9 @@ const playerLabels = {
     <a class="visually-hidden" href="#main">
       Skip to content
     </a>
-    {!bare && <Header lang={lang} />}
     <main id="main">
       <slot />
     </main>
-    {!bare && <Footer />}
     <AudioPlayer
       client:idle
       transition:persist="audio-player"

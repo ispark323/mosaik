@@ -1,16 +1,52 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import PanelLayout from '../layouts/PanelLayout.astro';
+import MosaicFrame from '../components/panel/MosaicFrame.astro';
 import { siteConfig } from '../../site.config';
+import { getWorks } from '../lib/content';
+import { mediaUrl } from '../lib/media';
 import { t } from '../lib/i18n';
+
 const lang = siteConfig.defaultLang;
+const covers = (await getWorks()).slice(0, 1).map((w) => mediaUrl(w.cover));
 ---
 
-<BaseLayout title="404" lang={lang}>
-  <section class="container" style="padding-block: var(--space-16)">
+<PanelLayout title="404" current="">
+  <MosaicFrame slot="side" covers={covers} />
+  <section>
     <h1>404</h1>
     <p>{t('notFound.title', lang)}</p>
     <a class="button" href="/">
-      {t('nav.all', lang)}
+      {t('notFound.home', lang)}
     </a>
   </section>
-</BaseLayout>
+</PanelLayout>
+
+<style>
+  section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    padding: 6rem var(--panel-pad) var(--panel-pad);
+    border-radius: var(--panel-radius);
+    background: var(--color-bg);
+  }
+  h1 {
+    margin: 0;
+    font-size: var(--text-hero);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.06em;
+  }
+  p {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  @media (max-width: 900px) {
+    section {
+      padding: var(--space-8) var(--space-4);
+    }
+  }
+</style>
