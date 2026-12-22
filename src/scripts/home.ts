@@ -1,5 +1,6 @@
 /** Home stage: scroll position drives the dial, the mosaic and the current work. */
 import { setupBar } from './bar';
+import { setupLens } from './lens';
 import { loaded, Mosaic } from './mosaic';
 
 const INDEX_KEY = 'home:index';
@@ -46,6 +47,8 @@ function setup() {
   if (!slides.length) return;
 
   let active = -1;
+  const lens = home.querySelector<HTMLCanvasElement>('[data-lens]');
+  const drawLens = lens ? setupLens(lens, scroller, () => images[active], reduced, signal) : () => {};
   const activate = (index: number) => {
     const down = index >= active;
     active = index;
@@ -79,6 +82,7 @@ function setup() {
     }
     const index = Math.min(slides.length - 1, Math.max(0, Math.round(progress)));
     if (index !== active) activate(index);
+    drawLens();
   };
 
   let queued = 0;
@@ -133,37 +137,6 @@ function setup() {
     },
     { signal },
   );
-
-  // Label that trails the pointer over a cover.
-  const cursor = home.querySelector<HTMLElement>('[data-cursor]');
-  if (cursor && matchMedia('(pointer: fine)').matches) {
-    const at = { x: 0, y: 0, tx: 0, ty: 0 };
-    let raf = 0;
-    const follow = () => {
-      const k = reduced ? 1 : 0.16;
-      at.x += (at.tx - at.x) * k;
-      at.y += (at.ty - at.y) * k;
-      cursor.style.transform = `translate(${at.x}px, ${at.y}px)`;
-      raf = Math.abs(at.tx - at.x) + Math.abs(at.ty - at.y) > 0.2 ? requestAnimationFrame(follow) : 0;
-    };
-    scroller.addEventListener(
-      'pointermove',
-      (e) => {
-        const box = scroller.getBoundingClientRect();
-        at.tx = e.clientX - box.left + 18;
-        at.ty = e.clientY - box.top + 18;
-        if (!cursor.hasAttribute('data-on')) {
-          at.x = at.tx;
-          at.y = at.ty;
-          cursor.setAttribute('data-on', '');
-        }
-        raf ||= requestAnimationFrame(follow);
-      },
-      { signal },
-    );
-    scroller.addEventListener('pointerleave', () => cursor.removeAttribute('data-on'), { signal });
-    signal.addEventListener('abort', () => cancelAnimationFrame(raf));
-  }
 
   const bar = setupBar(home, signal);
 

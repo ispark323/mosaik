@@ -8,7 +8,6 @@ const strings = {
   'nav.likes': { ko: '좋아하는 것', en: 'Loved' },
   'nav.mosaic': { ko: '모자이크', en: 'Mosaic' },
   'nav.close': { ko: '닫기', en: 'Close' },
-  'home.view': { ko: '자세히 보기', en: 'See details' },
   'home.works': { ko: '작업 목록', en: 'Works' },
   'home.invert': { ko: '색 반전', en: 'Invert color' },
   'home.sound': { ko: '소리', en: 'Sound' },

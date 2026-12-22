@@ -54,7 +54,8 @@ Rules:
 ## Pages
 
 - / two panels: mosaic of the current cover on the left, one full-panel cover per work on the right
-  (latest 12, scroll-snap). Mobile: covers only, mosaic behind a button in the bottom bar
+  (latest 12, scroll-snap). Mobile: each cover with a label under it (title, type, year, →),
+  mosaic behind a button in the bottom bar
 - /works/[type] one cover panel per work of that type; the mosaic follows the one in view
 - /works/[slug] title and facts per type on the left; cover, text and next work on the right
   Both are served by src/pages/works/[id].astro; a slug equal to a type name fails the build.

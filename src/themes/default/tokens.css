@@ -53,9 +53,11 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Type colours; .on-media keeps the bright set over covers in either scheme. */
+/* Type colours; .on-media keeps the bright set over covers in either scheme,
+   .on-page goes back to the scheme's own set inside it. */
 :root,
-.on-media {
+.on-media,
+.on-page {
   --type-writing: #f2c94c;
   --type-art: #ff6b5e;
   --type-music: #8b6cff;
@@ -64,7 +66,8 @@
 }
 
 /* Inverted colours: the visitor's choice, set by src/scripts/scheme.ts. */
-:root[data-scheme='light'] {
+:root[data-scheme='light'],
+:root[data-scheme='light'] .on-page {
   color-scheme: light;
   --color-bg: #faf5f0;
   --color-surface: #f2ebe4;

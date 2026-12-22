@@ -7,16 +7,14 @@ import SidePanel from '../panel/SidePanel.astro';
 
 interface Props {
   name: string;
-  tagline: string;
   works: Work[];
   lang: Lang;
   sound: boolean;
 }
-const { name, tagline, works, lang, sound } = Astro.props;
+const { name, works, lang, sound } = Astro.props;
 ---
 
 <SidePanel name={name} label={t('nav.mosaic', lang)} lang={lang} sound={sound}>
-  <span slot="note">{tagline}</span>
   <MosaicFrame>
     <ul class="works" aria-label={t('home.works', lang)}>
       {works.map((w, i) => (

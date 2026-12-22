@@ -14,7 +14,6 @@ const covers = (await getWorks()).slice(0, MAX_COVERS).map((w) => mediaUrl(w.cov
 ---
 
 <PanelLayout title={t('nav.about', lang)} current="/about">
-  <span slot="note">{siteConfig.tagline[lang]}</span>
   <MosaicFrame slot="side" covers={covers} />
   <section class="about">
     <h1>{siteConfig.name}</h1>
