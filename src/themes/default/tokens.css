@@ -81,3 +81,16 @@
   --type-paper: #0c8570;
   --type-project: #1a6fd0;
 }
+
+/* Bright covers: dark text, and a veil that lightens instead of darkening. */
+[data-tone='light'] {
+  --color-on-media: #17110c;
+  --shade-media: rgb(243 237 226 / 0.34);
+  --shade-media-edge: rgb(243 237 226 / 0.8);
+
+  --type-writing: #a87700;
+  --type-art: #d3402f;
+  --type-music: #6a45f0;
+  --type-paper: #0c8570;
+  --type-project: #1a6fd0;
+}

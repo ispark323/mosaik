@@ -25,6 +25,7 @@ interface Props {
   type?: WorkType;
   /** The first panel on the right is a cover: light navigation text over it. */
   onMedia?: boolean;
+  tone?: 'dark' | 'light';
   /** Small screens: the first right panel comes before the left one. */
   coverFirst?: boolean;
 }
@@ -37,6 +38,7 @@ const {
   exact = true,
   type,
   onMedia = false,
+  tone,
   coverFirst = false,
 } = Astro.props;
 const lang = siteConfig.defaultLang;
@@ -54,7 +56,7 @@ const sound = playlistFor(works, siteConfig.background).length > 0;
       </SidePanel>
     </div>
     <div class="stage">
-      <div class:list={['nav', { 'over-media': onMedia }]}>
+      <div class:list={['nav', { 'over-media': onMedia }]} data-tone={tone}>
         <PanelNav items={nav} current={current} exact={exact} contact={siteConfig.social[0]} />
       </div>
       <slot />

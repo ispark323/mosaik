@@ -65,6 +65,7 @@ if (isWorkType(id)) {
     current={`/works/${listType}`}
     type={listType}
     onMedia={listWorks.length > 0}
+    tone={listWorks[0]?.coverTone}
   >
     <span slot="note">{String(listWorks.length).padStart(2, '0')}</span>
     <Fragment slot="side">
@@ -94,6 +95,7 @@ if (isWorkType(id)) {
     exact={false}
     type={work.type}
     onMedia
+    tone={work.coverTone}
     coverFirst
   >
     <Fragment slot="note">
@@ -103,7 +105,7 @@ if (isWorkType(id)) {
       {!work.undated && <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>}
     </Fragment>
     <WorkIntro slot="side" work={work} lang={lang} track={musicTrack(work)} />
-    <div class="cover" transition:name={`cover-${work.slug}`}>
+    <div class="cover" data-tone={work.coverTone} transition:name={`cover-${work.slug}`}>
       <img src={mediaUrl(work.cover)} alt="" fetchpriority="high" />
     </div>
     <div class="text">

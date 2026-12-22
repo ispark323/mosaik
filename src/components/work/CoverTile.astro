@@ -19,7 +19,7 @@ interface Props {
 const { work, lang, eyebrow, track, playLabel = '', eager = false } = Astro.props;
 ---
 
-<article class={`tile on-media type-${work.type}`} data-tile>
+<article class={`tile on-media type-${work.type}`} data-tone={work.coverTone} data-tile>
   <a href={`/works/${work.slug}`}>
     <div class="cover" transition:name={`cover-${work.slug}`}>
       <img src={mediaUrl(work.cover)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />

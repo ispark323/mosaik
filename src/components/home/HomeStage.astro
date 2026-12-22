@@ -34,7 +34,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
     <div class="side">
       <MosaicPanel name={name} tagline={tagline} works={works} lang={lang} sound={sound} />
     </div>
-    <div class="stage on-media">
+    <div class="stage on-media" data-tone={works[0]?.coverTone}>
       <PanelNav items={nav} current="/" contact={contact} />
 
       <div class="scroller" data-scroller>
@@ -43,6 +43,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
             class="slide"
             href={`/works/${w.slug}`}
             data-slide
+            data-tone={w.coverTone}
             data-type={w.type}
             data-year={w.undated ? '' : w.date.getUTCFullYear()}
             aria-label={`${w.title}, ${typeLabel(w.type, lang)}`}
@@ -137,6 +138,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
   }
   .stage {
     color: var(--color-on-media);
+    transition: color 0.4s;
   }
 
   .scroller {

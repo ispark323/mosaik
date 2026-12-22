@@ -52,6 +52,7 @@ function setup() {
     session.set(INDEX_KEY, String(index));
     const slide = slides[index]!;
     scroller.parentElement?.style.setProperty('--accent', `var(--type-${slide.dataset.type})`);
+    if (scroller.parentElement) scroller.parentElement.dataset.tone = slide.dataset.tone;
     if (number) number.textContent = String(index + 1).padStart(2, '0');
     if (year) year.textContent = slide.dataset.year ?? '';
     jumps.forEach((jump, i) => jump.setAttribute('aria-current', String(i === index)));

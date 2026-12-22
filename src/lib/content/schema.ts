@@ -21,6 +21,8 @@ const base = {
   tags: z.array(z.string()).default([]),
   /** Media key (R2) or absolute/root-relative URL; resolved through src/lib/media.ts. */
   cover: z.string().min(1),
+  /** `light` puts dark text over a bright cover, such as a drawing on paper. */
+  coverTone: z.enum(['dark', 'light']).default('dark'),
   summary: z.string(),
   publish: z.boolean().default(true),
   featured: z.boolean().default(false),
