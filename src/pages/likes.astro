@@ -53,8 +53,9 @@ const likes = await Promise.all(
   }
   .grid {
     flex: 1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
     gap: var(--frame-pad);
   }
   /* Room for the navigation over the first panel. */
@@ -63,7 +64,8 @@ const likes = await Promise.all(
   }
   @media (max-width: 900px) {
     .grid {
-      grid-template-columns: 1fr;
+      flex-direction: column;
+      flex-wrap: nowrap;
       background: var(--color-ground);
     }
     .grid > :global(:first-child) {

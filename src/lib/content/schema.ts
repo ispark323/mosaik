@@ -97,10 +97,15 @@ export const likeSchema = z.object({
   /** A short excerpt. */
   quote: z.string().optional(),
   quoteLang: z.string().optional(),
+  /** The whole piece and a translation: only if the rights have expired or are mine. */
+  text: z.string().optional(),
+  translation: z.string().optional(),
   /** Where to watch, listen or read. */
   url: z.url().optional(),
   /** Only pictures that are free to use. */
   image: z.string().optional(),
+  /** Width / height; pictures side by side share one height. */
+  imageRatio: z.number().positive().default(1),
   /** Colours from top to bottom, drawn as tiles when there is no image. */
   palette: z.array(z.string()).default([]),
   /** Slug of a work of mine that came out of it. */

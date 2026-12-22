@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HomeStage from '../components/home/HomeStage.astro';
 import { siteConfig } from '../../site.config';
-import { getWorks, typesIn } from '../lib/content';
+import { getWorks } from '../lib/content';
 import { navItems } from '../lib/nav';
 import { playlistFor } from '../lib/player';
 
@@ -18,7 +18,7 @@ const works = await getWorks();
     name={siteConfig.name}
     tagline={siteConfig.tagline[lang]}
     works={works.slice(0, MAX_WORKS)}
-    nav={navItems(lang, typesIn(works))}
+    nav={navItems(lang)}
     lang={lang}
     contact={siteConfig.social[0]}
     sound={playlistFor(works, siteConfig.background).length > 0}

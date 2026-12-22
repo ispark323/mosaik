@@ -38,11 +38,12 @@ src/content/works/<slug>.md(x) with frontmatter:
 - publish: boolean, featured: boolean, lang: ko | en
 
 src/content/likes/<slug>.md: kind (quote | painting | film | music | book), title, creator, and
-optionally year, note, quote, url, image, palette[], work (slug of a related work).
+optionally year, note, quote, text + translation, url, image + imageRatio, palette[], work (slug of a related work).
 
 Rules:
 
-- Likes: link to music and films, never host them. Images only if free to use; quotes short and credited.
+- Likes: link to music and films, never host them. Images and full texts only if free to use; otherwise
+  a short, credited quote.
 - `undated: true` when a work's real date is unknown: `date` then only sets the order.
 - DJ mixes containing others' tracks: mixcloudUrl only, never self-host.
 - Writing is synced from my Obsidian vault (spark-vault); only notes with
@@ -60,7 +61,7 @@ Rules:
 - /likes things made by others (quotes, paintings, films, music, books): text-led cards, no detail pages
 - /about
 
-Menu: made (home, with work types under it) / loved / about.
+Menu: made (home) / loved / about. The type lists are reached from a work's page, not the menu.
 
 ## UX requirements
 

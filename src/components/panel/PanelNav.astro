@@ -1,7 +1,7 @@
 ---
 /** Navigation across the top of the right panel. Hidden on small screens, where MenuBar takes over. */
 import type { SocialLink } from '../../../site.config';
-import { currentState, inSection, type NavItem } from '../../lib/nav';
+import { currentState, type NavItem } from '../../lib/nav';
 
 interface Props {
   items: NavItem[];
@@ -11,23 +11,15 @@ interface Props {
   contact?: SocialLink;
 }
 const { items, current, exact = true, contact } = Astro.props;
-const children = items.find((item) => inSection(item, current))?.children ?? [];
 ---
 
 <header class="head">
   <nav aria-label="Primary">
-    {[items, children].map(
-      (row) =>
-        row.length > 0 && (
-          <div class="row">
-            {row.map((item) => (
-              <a href={item.href} aria-current={currentState(item, current, exact)}>
-                {item.label}
-              </a>
-            ))}
-          </div>
-        ),
-    )}
+    {items.map((item) => (
+      <a href={item.href} aria-current={currentState(item, current, exact)}>
+        {item.label}
+      </a>
+    ))}
   </nav>
   {contact && (
     <a href={contact.url} rel="me noopener" target="_blank">
@@ -51,10 +43,6 @@ const children = items.find((item) => inSection(item, current))?.children ?? [];
     pointer-events: none;
   }
   nav {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .row {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);

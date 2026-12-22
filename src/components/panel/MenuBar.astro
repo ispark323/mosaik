@@ -28,15 +28,6 @@ const { items, current, exact = true, label, mosaic = false, lang, sound } = Ast
           <a href={item.href} aria-current={currentState(item, current, exact)}>
             {item.label}
           </a>
-          {item.children && item.children.length > 0 && (
-            <div class="children">
-              {item.children.map((child) => (
-                <a href={child.href} aria-current={currentState(child, current, exact)}>
-                  {child.label}
-                </a>
-              ))}
-            </div>
-          )}
         </li>
       ))}
     </ul>
@@ -145,17 +136,6 @@ const { items, current, exact = true, label, mosaic = false, lang, sound } = Ast
   }
   li a[aria-current] {
     opacity: 1;
-  }
-  .children {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-4);
-    padding-bottom: var(--space-3);
-  }
-  .children a {
-    padding-block: var(--space-2);
-    font-size: var(--text-md);
-    letter-spacing: -0.01em;
   }
   :global([data-menu-open]) .sheet {
     grid-template-rows: 1fr;

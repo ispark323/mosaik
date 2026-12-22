@@ -65,12 +65,6 @@ export async function getLikes(): Promise<Like[]> {
     .sort((a, b) => LIKE_KINDS.indexOf(a.kind) - LIKE_KINDS.indexOf(b.kind) || a.slug.localeCompare(b.slug));
 }
 
-/** The types that have at least one work. */
-export function typesIn(works: Work[]): WorkType[] {
-  const counts = countByType(works);
-  return WORK_TYPES.filter((type) => counts[type] > 0);
-}
-
 export function countByType(works: Work[]): TypeCounts {
   const counts = Object.fromEntries(WORK_TYPES.map((t) => [t, 0])) as TypeCounts;
   for (const w of works) counts[w.type] += 1;
