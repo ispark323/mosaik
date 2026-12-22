@@ -1,7 +1,7 @@
 ---
 /** Navigation across the top of the right panel. Hidden on small screens, where MenuBar takes over. */
 import type { SocialLink } from '../../../site.config';
-import type { NavItem } from '../../lib/nav';
+import { currentState, inSection, type NavItem } from '../../lib/nav';
 
 interface Props {
   items: NavItem[];
@@ -11,15 +11,23 @@ interface Props {
   contact?: SocialLink;
 }
 const { items, current, exact = true, contact } = Astro.props;
+const children = items.find((item) => inSection(item, current))?.children ?? [];
 ---
 
 <header class="head">
   <nav aria-label="Primary">
-    {items.map((item) => (
-      <a href={item.href} aria-current={item.href === current ? (exact ? 'page' : 'true') : undefined}>
-        {item.label}
-      </a>
-    ))}
+    {[items, children].map(
+      (row) =>
+        row.length > 0 && (
+          <div class="row">
+            {row.map((item) => (
+              <a href={item.href} aria-current={currentState(item, current, exact)}>
+                {item.label}
+              </a>
+            ))}
+          </div>
+        ),
+    )}
   </nav>
   {contact && (
     <a href={contact.url} rel="me noopener" target="_blank">
@@ -43,6 +51,10 @@ const { items, current, exact = true, contact } = Astro.props;
     pointer-events: none;
   }
   nav {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .row {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);
@@ -50,7 +62,7 @@ const { items, current, exact = true, contact } = Astro.props;
   a {
     text-decoration: none;
     pointer-events: auto;
-    opacity: 0.72;
+    opacity: 0.62;
     transition: opacity 0.3s;
   }
   a:hover,

@@ -100,7 +100,7 @@ if (isWorkType(id)) {
       <a class="mark" href={`/works/${work.type}`}>
         {typeLabel(work.type, lang)}
       </a>
-      <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>
+      {!work.undated && <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>}
     </Fragment>
     <WorkIntro slot="side" work={work} lang={lang} track={musicTrack(work)} />
     <div class="cover" transition:name={`cover-${work.slug}`}>

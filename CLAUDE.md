@@ -37,8 +37,13 @@ src/content/works/<slug>.md(x) with frontmatter:
   - project: status, links[], stack[]
 - publish: boolean, featured: boolean, lang: ko | en
 
+src/content/likes/<slug>.md: kind (quote | painting | film | music | book), title, creator, and
+optionally year, note, quote, url, image, palette[], work (slug of a related work).
+
 Rules:
 
+- Likes: link to music and films, never host them. Images only if free to use; quotes short and credited.
+- `undated: true` when a work's real date is unknown: `date` then only sets the order.
 - DJ mixes containing others' tracks: mixcloudUrl only, never self-host.
 - Writing is synced from my Obsidian vault (spark-vault); only notes with
   `publish: true` are copied. Sync script lives in scripts/sync-obsidian.ts.
@@ -52,7 +57,10 @@ Rules:
 - /works/[type] one cover panel per work of that type; the mosaic follows the one in view
 - /works/[slug] title and facts per type on the left; cover, text and next work on the right
   Both are served by src/pages/works/[id].astro; a slug equal to a type name fails the build.
+- /likes things made by others (quotes, paintings, films, music, books): text-led cards, no detail pages
 - /about
+
+Menu: made (home, with work types under it) / loved / about.
 
 ## UX requirements
 
@@ -77,7 +85,7 @@ Rules:
 
 - site.config.ts site-specific values (Phase 2: per tenant)
 - src/lib/content/schema.ts zod schema shared by Content Collections and (later) Postgres
-- src/lib/content/index.ts getWorks / getWork / getWorksByType / getWorkBody
+- src/lib/content/index.ts getWorks / getWork / getWorksByType / getWorkBody / getLikes
 - src/lib/media.ts mediaUrl(): R2 key → URL (PUBLIC_MEDIA_BASE_URL)
 - src/lib/player.ts Track type + trackFromWork(); play via data-play attribute
 - src/lib/i18n.ts ko/en strings

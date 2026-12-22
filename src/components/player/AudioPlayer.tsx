@@ -173,7 +173,7 @@ export default function AudioPlayer({ labels, playlist, artist }: Props) {
       track?.kind === 'audio'
         ? new MediaMetadata({
             title: track.title,
-            artist,
+            artist: track.artist ?? artist,
             artwork: track.cover ? [{ src: absolute(track.cover) }] : [],
           })
         : null;

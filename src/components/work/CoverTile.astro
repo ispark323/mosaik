@@ -27,7 +27,7 @@ const { work, lang, eyebrow, track, playLabel = '', eager = false } = Astro.prop
     <div class="caption">
       <span class="mark">{eyebrow ?? typeLabel(work.type, lang)}</span>
       <h2>{work.title}</h2>
-      <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>
+      {!work.undated && <time datetime={work.date.toISOString()}>{formatDate(work.date, lang)}</time>}
     </div>
   </a>
   {track && (

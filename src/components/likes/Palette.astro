@@ -1,0 +1,36 @@
+---
+/** A picture reduced to tiles of its colours, listed from top to bottom. */
+interface Props {
+  colors: string[];
+}
+const { colors } = Astro.props;
+const COLS = 12;
+const ROWS = 15;
+
+// Fixed pseudo-random numbers: the same picture on every build.
+const noise = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const tiles = Array.from({ length: COLS * ROWS }, (_, i) => {
+  const at = ((Math.floor(i / COLS) + 0.5) / ROWS) * colors.length + (noise(i) - 0.5) * 2.6;
+  return colors[Math.min(colors.length - 1, Math.max(0, Math.floor(at)))];
+});
+---
+
+<div class="palette" style={`--cols:${COLS}`} aria-hidden="true">
+  {tiles.map((color) => (
+    <i style={`background:${color}`} />
+  ))}
+</div>
+
+<style>
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    gap: 2px;
+  }
+  i {
+    aspect-ratio: 1;
+  }
+</style>

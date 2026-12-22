@@ -4,8 +4,8 @@
  * functions for Postgres queries; signatures stay the same.
  */
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
-import { WORK_TYPES, type WorkType } from './schema';
-import type { TypeCounts, Work } from './types';
+import { LIKE_KINDS, WORK_TYPES, type WorkType } from './schema';
+import type { Like, TypeCounts, Work } from './types';
 
 export * from './types';
 export { WORK_TYPES, isWorkType } from './schema';
@@ -55,6 +55,20 @@ export async function getWorkBody(slug: string) {
   if (!entry) return undefined;
   const { Content } = await render(entry);
   return Content;
+}
+
+/** Grouped by kind, in the order of LIKE_KINDS. */
+export async function getLikes(): Promise<Like[]> {
+  const entries = await getCollection('likes', (e) => e.data.publish);
+  return entries
+    .map((e) => ({ ...e.data, slug: e.id }))
+    .sort((a, b) => LIKE_KINDS.indexOf(a.kind) - LIKE_KINDS.indexOf(b.kind) || a.slug.localeCompare(b.slug));
+}
+
+/** The types that have at least one work. */
+export function typesIn(works: Work[]): WorkType[] {
+  const counts = countByType(works);
+  return WORK_TYPES.filter((type) => counts[type] > 0);
 }
 
 export function countByType(works: Work[]): TypeCounts {

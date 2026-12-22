@@ -9,9 +9,9 @@ import SidePanel from '../components/panel/SidePanel.astro';
 import PanelNav from '../components/panel/PanelNav.astro';
 import MenuBar from '../components/panel/MenuBar.astro';
 import type { WorkType } from '../lib/content/types';
-import { getWorksByType } from '../lib/content';
+import { getWorks, typesIn } from '../lib/content';
 import { navItems } from '../lib/nav';
-import { playlistFromWorks } from '../lib/player';
+import { playlistFor } from '../lib/player';
 
 interface Props {
   title: string;
@@ -40,8 +40,9 @@ const {
   coverFirst = false,
 } = Astro.props;
 const lang = siteConfig.defaultLang;
-const nav = navItems(lang);
-const sound = playlistFromWorks(await getWorksByType('music')).length > 0;
+const works = await getWorks();
+const nav = navItems(lang, typesIn(works));
+const sound = playlistFor(works, siteConfig.background).length > 0;
 ---
 
 <BaseLayout title={title} description={description} image={image} lang={contentLang ?? lang}>
@@ -62,7 +63,10 @@ const sound = playlistFromWorks(await getWorksByType('music')).length > 0;
       items={nav}
       current={current}
       exact={exact}
-      label={nav.find((item) => item.href === current)?.label ?? title}
+      label={
+        nav.flatMap((item) => [item, ...(item.children ?? [])]).find((item) => item.href === current)
+          ?.label ?? title
+      }
       lang={lang}
       sound={sound}
     />

@@ -5,7 +5,7 @@ import { getThemeCss } from '../themes';
 import { t } from '../lib/i18n';
 import AudioPlayer from '../components/player/AudioPlayer';
 import { getWorksByType } from '../lib/content';
-import { playlistFromWorks } from '../lib/player';
+import { playlistFor } from '../lib/player';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/global.css';
@@ -21,7 +21,7 @@ const lang = Astro.props.lang ?? siteConfig.defaultLang;
 const title = Astro.props.title ? `${Astro.props.title} — ${siteConfig.name}` : siteConfig.name;
 const description = Astro.props.description ?? siteConfig.description[lang];
 const image = Astro.props.image ? new URL(Astro.props.image, Astro.site).href : undefined;
-const playlist = playlistFromWorks(await getWorksByType('music'));
+const playlist = playlistFor(await getWorksByType('music'), siteConfig.background);
 const themeCss = getThemeCss(siteConfig.theme);
 const playerLabels = {
   close: t('player.close', lang),

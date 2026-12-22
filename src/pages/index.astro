@@ -2,9 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HomeStage from '../components/home/HomeStage.astro';
 import { siteConfig } from '../../site.config';
-import { getWorks } from '../lib/content';
+import { getWorks, typesIn } from '../lib/content';
 import { navItems } from '../lib/nav';
-import { playlistFromWorks } from '../lib/player';
+import { playlistFor } from '../lib/player';
 
 /** Every cover is a full-panel image, so the home shows the latest few. */
 const MAX_WORKS = 12;
@@ -18,9 +18,9 @@ const works = await getWorks();
     name={siteConfig.name}
     tagline={siteConfig.tagline[lang]}
     works={works.slice(0, MAX_WORKS)}
-    nav={navItems(lang)}
+    nav={navItems(lang, typesIn(works))}
     lang={lang}
     contact={siteConfig.social[0]}
-    sound={playlistFromWorks(works).length > 0}
+    sound={playlistFor(works, siteConfig.background).length > 0}
   />
 </BaseLayout>

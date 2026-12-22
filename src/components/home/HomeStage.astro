@@ -44,7 +44,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
             href={`/works/${w.slug}`}
             data-slide
             data-type={w.type}
-            data-year={w.date.getUTCFullYear()}
+            data-year={w.undated ? '' : w.date.getUTCFullYear()}
             aria-label={`${w.title}, ${typeLabel(w.type, lang)}`}
           >
             <div class="cover" transition:name={`cover-${w.slug}`}>
@@ -86,7 +86,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
           </ul>
         </div>
         <span class="edge" data-year-label>
-          {works[0]?.date.getUTCFullYear()}
+          {works[0] && !works[0].undated && works[0].date.getUTCFullYear()}
         </span>
       </div>
       <div class="cursor" data-cursor aria-hidden="true">

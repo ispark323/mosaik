@@ -4,7 +4,8 @@ import type { WorkType } from './content/types';
 export type { Lang };
 
 const strings = {
-  'nav.work': { ko: '작업', en: 'Work' },
+  'nav.work': { ko: '만든 것', en: 'Made' },
+  'nav.likes': { ko: '좋아하는 것', en: 'Loved' },
   'nav.mosaic': { ko: '모자이크', en: 'Mosaic' },
   'nav.close': { ko: '닫기', en: 'Close' },
   'home.view': { ko: '자세히 보기', en: 'See details' },
@@ -22,6 +23,16 @@ const strings = {
   'work.empty': { ko: '아직 올린 작업이 없어요', en: 'Nothing here yet' },
   'work.play': { ko: '재생', en: 'Play' },
   'work.playMix': { ko: '믹스 듣기', en: 'Listen to mix' },
+  'like.intro': {
+    ko: '다른 사람이 만들었지만, 나를 설명해 주는 것들.',
+    en: 'Made by others, but they say something about me.',
+  },
+  'like.mine': { ko: '내가 그린 것', en: 'My version' },
+  'like.quote': { ko: '글귀', en: 'Words' },
+  'like.painting': { ko: '그림', en: 'Painting' },
+  'like.film': { ko: '영화', en: 'Film' },
+  'like.music': { ko: '음악', en: 'Music' },
+  'like.book': { ko: '책', en: 'Book' },
   'fact.reading': { ko: '분량', en: 'Length' },
   'fact.medium': { ko: '재료', en: 'Medium' },
   'fact.duration': { ko: '길이', en: 'Duration' },

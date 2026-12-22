@@ -16,6 +16,8 @@ const link = z.object({ label: z.string(), url: z.string() });
 const base = {
   title: z.string().min(1),
   date: z.coerce.date(),
+  /** The real date is unknown: `date` only sets the order and is not shown. */
+  undated: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
   /** Media key (R2) or absolute/root-relative URL; resolved through src/lib/media.ts. */
   cover: z.string().min(1),
@@ -79,3 +81,29 @@ export const workSchema = z
   });
 
 export type WorkData = z.output<typeof workSchema>;
+
+/** Things made by others that I like. No pages of their own, and never self-hosted audio. */
+export const LIKE_KINDS = ['quote', 'painting', 'film', 'music', 'book'] as const;
+
+export const likeSchema = z.object({
+  kind: z.enum(LIKE_KINDS),
+  title: z.string().min(1),
+  creator: z.string().min(1),
+  year: z.number().int().optional(),
+  /** Why I like it, in my own words. */
+  note: z.string().optional(),
+  /** A short excerpt. */
+  quote: z.string().optional(),
+  quoteLang: z.string().optional(),
+  /** Where to watch, listen or read. */
+  url: z.url().optional(),
+  /** Only pictures that are free to use. */
+  image: z.string().optional(),
+  /** Colours from top to bottom, drawn as tiles when there is no image. */
+  palette: z.array(z.string()).default([]),
+  /** Slug of a work of mine that came out of it. */
+  work: z.string().optional(),
+  publish: z.boolean().default(true),
+});
+
+export type LikeData = z.output<typeof likeSchema>;

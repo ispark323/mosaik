@@ -1,0 +1,73 @@
+---
+import PanelLayout from '../layouts/PanelLayout.astro';
+import LikeCard from '../components/likes/LikeCard.astro';
+import { siteConfig } from '../../site.config';
+import { getLikes, getWork } from '../lib/content';
+import { t } from '../lib/i18n';
+
+const lang = siteConfig.defaultLang;
+const likes = await Promise.all(
+  (await getLikes()).map(async (like) => {
+    const work = like.work ? await getWork(like.work) : undefined;
+    return { like, work: work && { title: work.title, href: `/works/${work.slug}` } };
+  }),
+);
+---
+
+<PanelLayout title={t('nav.likes', lang)} current="/likes">
+  <span slot="note">{String(likes.length).padStart(2, '0')}</span>
+  <div slot="side" class="intro">
+    <h1>{t('nav.likes', lang)}</h1>
+    <p>{t('like.intro', lang)}</p>
+  </div>
+  <div class="grid">
+    {likes.map(({ like, work }) => (
+      <LikeCard like={like} work={work} lang={lang} />
+    ))}
+  </div>
+</PanelLayout>
+
+<style>
+  .intro {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+    word-break: keep-all;
+  }
+  p {
+    margin: var(--space-6) 0 0;
+    color: var(--color-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--frame-pad);
+  }
+  /* Room for the navigation over the first panel. */
+  .grid > :global(:first-child) {
+    padding-top: 5.5rem;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: 1fr;
+      background: var(--color-ground);
+    }
+    .grid > :global(:first-child) {
+      padding-top: var(--space-8);
+    }
+  }
+</style>

@@ -1,3 +1,4 @@
+import type { BackgroundTrack } from '../../site.config';
 import { mediaUrl } from './media';
 import type { Work, WorkOf } from './content/types';
 
@@ -9,6 +10,8 @@ export type Track =
       peaks?: string;
       duration?: number;
       title: string;
+      /** The site's name when missing. */
+      artist?: string;
       href: string;
       cover?: string;
     }
@@ -36,8 +39,15 @@ export function trackFromWork(work: WorkOf<'music'>): Track | undefined {
   return undefined;
 }
 
+/** What the sound button plays: the background track if there is one, else my own music. */
+export function playlistFor(works: Work[], background?: BackgroundTrack): AudioTrack[] {
+  if (!background) return playlistFromWorks(works);
+  const { title, artist, audio, source } = background;
+  return [{ kind: 'audio', src: mediaUrl(audio), title, artist, href: source }];
+}
+
 /** Self-hosted tracks in order. Mixcloud embeds are left out: the page cannot control them. */
-export function playlistFromWorks(works: Work[]): AudioTrack[] {
+function playlistFromWorks(works: Work[]): AudioTrack[] {
   return works.flatMap((work) => {
     const track = work.type === 'music' ? trackFromWork(work as WorkOf<'music'>) : undefined;
     return track?.kind === 'audio' ? [track] : [];

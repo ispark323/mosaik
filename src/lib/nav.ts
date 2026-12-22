@@ -1,14 +1,28 @@
 import type { Lang } from '../../site.config';
-import { WORK_TYPES } from './content/schema';
+import type { WorkType } from './content/types';
 import { t, typeLabel } from './i18n';
 
 export interface NavItem {
   label: string;
   href: string;
+  /** Narrower views of the same section. */
+  children?: NavItem[];
 }
 
-export const navItems = (lang: Lang): NavItem[] => [
-  { label: t('nav.work', lang), href: '/' },
-  ...WORK_TYPES.map((type) => ({ label: typeLabel(type, lang), href: `/works/${type}` })),
+/** `types`: the work types that have something to show. */
+export const navItems = (lang: Lang, types: WorkType[]): NavItem[] => [
+  {
+    label: t('nav.work', lang),
+    href: '/',
+    children: types.map((type) => ({ label: typeLabel(type, lang), href: `/works/${type}` })),
+  },
+  { label: t('nav.likes', lang), href: '/likes' },
   { label: t('nav.about', lang), href: '/about' },
 ];
+
+export const inSection = (item: NavItem, current: string) =>
+  item.href === current || !!item.children?.some((child) => child.href === current);
+
+/** For aria-current: the page itself, or a section it belongs to. */
+export const currentState = (item: NavItem, current: string, exact: boolean) =>
+  item.href === current && exact ? 'page' : inSection(item, current) ? 'true' : undefined;

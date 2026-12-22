@@ -9,6 +9,17 @@ export interface SocialLink {
   url: string;
 }
 
+/** Music behind the whole site, started by the sound button. Only recordings that are free to use. */
+export interface BackgroundTrack {
+  title: string;
+  /** Composer and performer, shown on the lock screen. */
+  artist: string;
+  /** Media key or root-relative URL. */
+  audio: string;
+  /** Where the recording and its licence are described. */
+  source: string;
+}
+
 export interface SiteConfig {
   name: string;
   /** Shown under the name in the hero. */
@@ -21,6 +32,8 @@ export interface SiteConfig {
   theme: string;
   social: SocialLink[];
   about: Record<Lang, string>;
+  /** Without it, the sound button plays the site's own music. */
+  background?: BackgroundTrack;
   hero: {
     /** '3d' renders the R3F scene on desktop; 'static' always uses the fallback. */
     mode: '3d' | 'static';
