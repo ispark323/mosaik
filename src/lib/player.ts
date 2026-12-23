@@ -8,6 +8,8 @@ export type Track =
       kind: 'audio';
       src: string;
       peaks?: string;
+      /** Beat, notes and spectrum, for the score player. */
+      score?: string;
       duration?: number;
       title: string;
       /** The site's name when missing. */
@@ -28,6 +30,7 @@ export function trackFromWork(work: WorkOf<'music'>): Track | undefined {
       kind: 'audio',
       src: mediaUrl(work.audio),
       peaks: mediaUrl(work.peaks),
+      score: mediaUrl(work.score),
       duration: work.duration,
       ...common,
     };

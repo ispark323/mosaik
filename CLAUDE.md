@@ -91,6 +91,9 @@ Menu: made (home) / loved / about. The type lists are reached from a work's page
 - src/lib/media.ts mediaUrl(): R2 key → URL (PUBLIC_MEDIA_BASE_URL)
 - src/lib/player.ts Track type + trackFromWork(); play via data-play attribute
 - src/lib/i18n.ts ko/en strings
+- src/components/player/ScorePlayer.astro + src/scripts/score-player.ts, song.ts one-song instrument sheet (home on the
+  `player-test` branch; the two-panel home is at tag `two-panel-v1`). It draws the `score` JSON that
+  scripts/analyze-song.py makes from the mp3
 - src/themes/<name>/tokens.css design tokens; selected by siteConfig.theme
 - src/components/home/ + src/scripts/home.ts, mosaic.ts two-panel home
 - src/layouts/PanelLayout.astro + src/scripts/page.ts two-panel frame of every other page

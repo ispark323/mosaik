@@ -1,0 +1,333 @@
+---
+/**
+ * A song laid out as an instrument sheet: waveform, spectrum, notes, beat and bar, all read from
+ * the song itself (scripts/analyze-song.py). The notes, pads and dial can be used to move around.
+ */
+import type { Lang } from '../../../site.config';
+import type { AudioTrack } from '../../lib/player';
+import { t } from '../../lib/i18n';
+
+interface Props {
+  track: AudioTrack;
+  artist: string;
+  lang: Lang;
+}
+const { track, artist, lang } = Astro.props;
+---
+
+<section
+  class="sheet on-sheet"
+  data-score-player
+  data-src={track.src}
+  data-score={track.score}
+  data-duration={track.duration}
+  data-title={track.title}
+  data-artist={artist}
+  data-artwork={track.cover}
+>
+  <header>
+    <h1>{track.title}</h1>
+    <p>
+      {artist}
+      <br />
+      <span data-tempo>&nbsp;</span>
+    </p>
+  </header>
+
+  <div class="cover">
+    <img src={track.cover} alt="" data-cover />
+  </div>
+
+  <div class="side">
+    <div class="wave">
+      <h2>
+        <b>01</b> {t('score.wave', lang)}
+      </h2>
+      <canvas data-panel="wave" aria-hidden="true"></canvas>
+    </div>
+    <div class="film">
+      <h2>
+        <b>02</b> {t('score.film', lang)}
+      </h2>
+      <canvas data-panel="film" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <div class="roll box">
+    <h2>
+      <b>03</b> {t('score.roll', lang)}
+    </h2>
+    <canvas data-panel="roll" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="steps box">
+    <h2>
+      <b>04</b> {t('score.steps', lang)}
+    </h2>
+    <canvas data-panel="steps" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="dial">
+    <h2>
+      <b>05</b> {t('score.dial', lang)}
+    </h2>
+    <canvas data-panel="dial" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="bar">
+    <button
+      type="button"
+      data-toggle
+      data-label-play={t('player.play', lang)}
+      data-label-pause={t('player.pause', lang)}
+      aria-label={t('player.play', lang)}
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path class="play" d="M7 4v16l13-8z" fill="currentColor"></path>
+        <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"></path>
+      </svg>
+    </button>
+    <input
+      type="range"
+      min="0"
+      max={track.duration ?? 1}
+      step="any"
+      value="0"
+      data-line
+      aria-label={t('player.position', lang)}
+    />
+    <span data-time>0:00</span>
+  </div>
+</section>
+<script>
+  import '../../scripts/score-player';
+</script>
+
+<style>
+  .sheet {
+    --gap: 10px;
+    --pad: 14px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-areas:
+      'head head head head head head head head head head head head'
+      'cover cover cover cover cover cover cover cover side side side side'
+      'roll roll roll roll roll roll roll roll roll roll roll roll'
+      'steps steps steps steps steps steps steps dial dial dial dial dial'
+      'bar bar bar bar bar bar bar bar bar bar bar bar';
+    gap: var(--gap);
+    box-sizing: border-box;
+    min-height: 100svh;
+    align-content: start;
+    padding: var(--pad) var(--pad) 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+  header {
+    grid-area: head;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    word-break: keep-all;
+  }
+  header p {
+    margin: 0;
+    color: var(--color-muted);
+    line-height: 1.5;
+    text-align: right;
+    white-space: nowrap;
+  }
+  h2 {
+    flex: none;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  h2 b {
+    color: var(--sheet-mark);
+    font-weight: inherit;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+  }
+  .cover {
+    grid-area: cover;
+    aspect-ratio: 5 / 6;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+  }
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+    min-height: 0;
+  }
+  .wave {
+    flex: 0 0 34%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+  }
+  .film {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+  }
+  .film canvas {
+    box-sizing: border-box;
+    border: 1px solid var(--sheet-wash);
+    border-radius: 3px;
+    background: var(--color-surface);
+  }
+  .wave canvas,
+  .film canvas,
+  .roll canvas,
+  .steps canvas,
+  .dial canvas {
+    flex: 1;
+    height: 0;
+    min-height: 0;
+  }
+  .box {
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+  }
+  .roll,
+  .steps,
+  .dial {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+  }
+  .roll {
+    grid-area: roll;
+    height: 168px;
+    padding: 6px 0 6px 8px;
+  }
+  .steps {
+    grid-area: steps;
+    height: 208px;
+    padding: 8px;
+  }
+  .dial {
+    grid-area: dial;
+  }
+  .roll canvas {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .steps canvas,
+  .dial canvas {
+    cursor: pointer;
+  }
+  .bar {
+    grid-area: bar;
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+    background: var(--color-bg);
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--sheet-deep);
+    color: var(--color-surface);
+    cursor: pointer;
+  }
+  .pause,
+  [data-playing] .play {
+    display: none;
+  }
+  [data-playing] .pause {
+    display: inline;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    margin: 0;
+    border: 1px solid var(--sheet-deep);
+    background: linear-gradient(to right, var(--sheet-mint) var(--played, 0%), transparent 0);
+    appearance: none;
+    cursor: pointer;
+  }
+  input::-webkit-slider-thumb {
+    width: 2px;
+    height: 24px;
+    background: var(--sheet-deep);
+    appearance: none;
+  }
+  input::-moz-range-thumb {
+    width: 2px;
+    height: 24px;
+    border: 0;
+    border-radius: 0;
+    background: var(--sheet-deep);
+  }
+
+  /* Wide screens: the whole sheet at once. */
+  @media (min-width: 900px) and (min-height: 600px) {
+    .sheet {
+      --gap: 14px;
+      --pad: 22px;
+      --upper: calc((100svh - 190px) * 0.66);
+      grid-template-columns: calc(var(--upper) * 5 / 6) minmax(140px, 0.55fr) 1.15fr 1fr;
+      grid-template-rows: auto var(--upper) minmax(0, 1fr) auto;
+      grid-template-areas: 'head head head head' 'cover side steps dial' 'roll roll roll roll' 'bar bar bar bar';
+      height: 100svh;
+      align-content: stretch;
+      font-size: 11px;
+    }
+    .cover {
+      height: 100%;
+    }
+    .roll,
+    .steps {
+      height: auto;
+      padding: 10px;
+    }
+    .roll {
+      padding-right: 0;
+    }
+    .bar {
+      padding: 0 0 14px;
+    }
+  }
+</style>

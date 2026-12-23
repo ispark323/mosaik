@@ -1,26 +1,17 @@
 ---
+/** Experiment: the newest song, and nothing else. The two-panel home is at the tag `two-panel-v1`. */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomeStage from '../components/home/HomeStage.astro';
+import ScorePlayer from '../components/player/ScorePlayer.astro';
 import { siteConfig } from '../../site.config';
-import { getWorks } from '../lib/content';
-import { navItems } from '../lib/nav';
-import { playlistFor } from '../lib/player';
-
-/** Every cover is a full-panel image, so the home shows the latest few. */
-const MAX_WORKS = 12;
+import { getWorksByType, type WorkOf } from '../lib/content';
+import { trackFromWork, type AudioTrack } from '../lib/player';
 
 const lang = siteConfig.defaultLang;
-const works = await getWorks();
+const works = (await getWorksByType('music')) as WorkOf<'music'>[];
+const track = works.map(trackFromWork).find((item): item is AudioTrack => item?.kind === 'audio');
+if (!track) throw new Error('The home needs a music work with `audio`.');
 ---
 
-<BaseLayout lang={lang}>
-  <HomeStage
-    name={siteConfig.name}
-    tagline={siteConfig.tagline[lang]}
-    works={works.slice(0, MAX_WORKS)}
-    nav={navItems(lang)}
-    lang={lang}
-    contact={siteConfig.social[0]}
-    sound={playlistFor(works, siteConfig.background).length > 0}
-  />
+<BaseLayout title={track.title} image={track.cover} lang={lang} player={false}>
+  <ScorePlayer track={track} artist={siteConfig.name} lang={lang} />
 </BaseLayout>

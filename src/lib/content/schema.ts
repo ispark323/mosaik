@@ -54,6 +54,8 @@ export const musicSchema = z.object({
   duration: z.number().positive().optional(),
   /** URL/key of precomputed waveform peaks JSON (number[] or { data: number[] }). */
   peaks: z.string().optional(),
+  /** URL/key of the beat, notes and spectrum JSON made by scripts/analyze-song.py. */
+  score: z.string().optional(),
 });
 
 export const paperSchema = z.object({

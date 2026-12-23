@@ -97,3 +97,19 @@
   --type-paper: #0c8570;
   --type-project: #1a6fd0;
 }
+
+/* The score player: a pale instrument sheet in one ink, in either scheme. */
+.on-sheet {
+  color-scheme: light;
+  --color-bg: #dedfe9;
+  --color-surface: #e6e7f0;
+  --color-surface-2: #cfd2de;
+  --color-fg: #1b2836;
+  --color-muted: #5c6878;
+  --color-border: #b4bccb;
+  --color-focus: #1b2836;
+  --sheet-deep: #1d5a7c;
+  --sheet-mark: #2a8c9c;
+  --sheet-mint: #8ed0d2;
+  --sheet-wash: #a5c1e3;
+}

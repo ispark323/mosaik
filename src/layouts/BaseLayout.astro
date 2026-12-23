@@ -15,12 +15,15 @@ interface Props {
   description?: string;
   image?: string;
   lang?: Lang;
+  /** The persistent player. Off for a page that plays its own sound. */
+  player?: boolean;
 }
 
 const lang = Astro.props.lang ?? siteConfig.defaultLang;
 const title = Astro.props.title ? `${Astro.props.title} — ${siteConfig.name}` : siteConfig.name;
 const description = Astro.props.description ?? siteConfig.description[lang];
 const image = Astro.props.image ? new URL(Astro.props.image, Astro.site).href : undefined;
+const { player = true } = Astro.props;
 const playlist = playlistFor(await getWorksByType('music'), siteConfig.background);
 const themeCss = getThemeCss(siteConfig.theme);
 const playerLabels = {
@@ -63,13 +66,15 @@ const playerLabels = {
     <main id="main">
       <slot />
     </main>
-    <AudioPlayer
-      client:idle
-      transition:persist="audio-player"
-      labels={playerLabels}
-      playlist={playlist}
-      artist={siteConfig.name}
-    />
+    {player && (
+      <AudioPlayer
+        client:idle
+        transition:persist="audio-player"
+        labels={playerLabels}
+        playlist={playlist}
+        artist={siteConfig.name}
+      />
+    )}
     <script>
       import '../scripts/motion';
       import '../scripts/scheme';
