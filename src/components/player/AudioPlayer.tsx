@@ -150,6 +150,9 @@ export default function AudioPlayer({ labels, playlist, artist }: Props) {
     };
   }, [skip]);
 
+  // A page without this player (the home) has its own sound, so go quiet on the way there.
+  useEffect(() => () => mediaRef.current?.pause(), []);
+
   // Page-wide state for CSS and sound buttons. View Transitions reset <html>, so set it again after each.
   useEffect(() => {
     const sync = () => {

@@ -1,9 +1,10 @@
 ---
-/** Experiment: the newest song, and nothing else. The two-panel home is at the tag `two-panel-v1`. */
+/** Home: the newest song, drawn from its own notes. */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ScorePlayer from '../components/player/ScorePlayer.astro';
 import { siteConfig } from '../../site.config';
 import { getWorksByType, type WorkOf } from '../lib/content';
+import { navItems } from '../lib/nav';
 import { trackFromWork, type AudioTrack } from '../lib/player';
 
 const lang = siteConfig.defaultLang;
@@ -12,6 +13,6 @@ const track = works.map(trackFromWork).find((item): item is AudioTrack => item?.
 if (!track) throw new Error('The home needs a music work with `audio`.');
 ---
 
-<BaseLayout title={track.title} image={track.cover} lang={lang} player={false}>
-  <ScorePlayer track={track} artist={siteConfig.name} lang={lang} />
+<BaseLayout image={track.cover} lang={lang} player={false}>
+  <ScorePlayer track={track} artist={siteConfig.name} nav={navItems(lang)} lang={lang} />
 </BaseLayout>

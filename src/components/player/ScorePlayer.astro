@@ -6,13 +6,15 @@
 import type { Lang } from '../../../site.config';
 import type { AudioTrack } from '../../lib/player';
 import { t } from '../../lib/i18n';
+import { currentState, type NavItem } from '../../lib/nav';
 
 interface Props {
   track: AudioTrack;
   artist: string;
+  nav: NavItem[];
   lang: Lang;
 }
-const { track, artist, lang } = Astro.props;
+const { track, artist, nav, lang } = Astro.props;
 ---
 
 <section
@@ -27,6 +29,13 @@ const { track, artist, lang } = Astro.props;
 >
   <header>
     <h1>{track.title}</h1>
+    <nav aria-label="Primary">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={currentState(item, '/', true)}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
     <p>
       {artist}
       <br />
@@ -42,12 +51,14 @@ const { track, artist, lang } = Astro.props;
     <div class="wave">
       <h2>
         <b>01</b> {t('score.wave', lang)}
+        {lang !== 'en' && <small lang="en">{t('score.wave', 'en')}</small>}
       </h2>
       <canvas data-panel="wave" aria-hidden="true"></canvas>
     </div>
     <div class="film">
       <h2>
         <b>02</b> {t('score.film', lang)}
+        {lang !== 'en' && <small lang="en">{t('score.film', 'en')}</small>}
       </h2>
       <canvas data-panel="film" aria-hidden="true"></canvas>
     </div>
@@ -56,6 +67,7 @@ const { track, artist, lang } = Astro.props;
   <div class="roll box">
     <h2>
       <b>03</b> {t('score.roll', lang)}
+      {lang !== 'en' && <small lang="en">{t('score.roll', 'en')}</small>}
     </h2>
     <canvas data-panel="roll" aria-hidden="true"></canvas>
   </div>
@@ -63,6 +75,7 @@ const { track, artist, lang } = Astro.props;
   <div class="steps box">
     <h2>
       <b>04</b> {t('score.steps', lang)}
+      {lang !== 'en' && <small lang="en">{t('score.steps', 'en')}</small>}
     </h2>
     <canvas data-panel="steps" aria-hidden="true"></canvas>
   </div>
@@ -70,6 +83,7 @@ const { track, artist, lang } = Astro.props;
   <div class="dial">
     <h2>
       <b>05</b> {t('score.dial', lang)}
+      {lang !== 'en' && <small lang="en">{t('score.dial', 'en')}</small>}
     </h2>
     <canvas data-panel="dial" aria-hidden="true"></canvas>
   </div>
@@ -128,9 +142,10 @@ const { track, artist, lang } = Astro.props;
   header {
     grid-area: head;
     display: flex;
+    flex-wrap: wrap;
     align-items: end;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: 0 var(--space-4);
     padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--color-border);
   }
@@ -148,20 +163,45 @@ const { track, artist, lang } = Astro.props;
     text-align: right;
     white-space: nowrap;
   }
+  nav {
+    order: -1;
+    display: flex;
+    gap: var(--space-6);
+    width: 100%;
+    font-size: var(--text-xs);
+  }
+  nav a {
+    padding-block: 8px;
+    color: var(--color-muted);
+    text-decoration: none;
+  }
+  nav a:hover,
+  nav a[aria-current] {
+    color: var(--color-fg);
+  }
   h2 {
     flex: none;
+    white-space: nowrap;
     margin: 0;
     font-size: 11px;
     font-weight: 600;
     line-height: 1.4;
   }
+  h2 small {
+    margin-left: 5px;
+    color: var(--color-muted);
+    font-size: 0.8em;
+    font-weight: 500;
+  }
   h2 b {
     color: var(--sheet-mark);
     font-weight: inherit;
   }
+  /* Drawn to fit its box, so the drawing's own size must never stretch the box. */
   canvas {
     display: block;
     width: 100%;
+    contain: size;
   }
   .cover {
     grid-area: cover;
@@ -183,14 +223,14 @@ const { track, artist, lang } = Astro.props;
     min-height: 0;
   }
   .wave {
-    flex: 0 0 34%;
+    flex: 34 1 0px;
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-height: 0;
   }
   .film {
-    flex: 1;
+    flex: 66 1 0px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -207,7 +247,7 @@ const { track, artist, lang } = Astro.props;
   .roll canvas,
   .steps canvas,
   .dial canvas {
-    flex: 1;
+    flex: 1 1 0px;
     height: 0;
     min-height: 0;
   }
@@ -307,13 +347,25 @@ const { track, artist, lang } = Astro.props;
     .sheet {
       --gap: 14px;
       --pad: 22px;
-      --upper: calc((100svh - 190px) * 0.66);
+      --upper: min((100svh - 190px) * 0.66, 38vw);
       grid-template-columns: calc(var(--upper) * 5 / 6) minmax(140px, 0.55fr) 1.15fr 1fr;
       grid-template-rows: auto var(--upper) minmax(0, 1fr) auto;
       grid-template-areas: 'head head head head' 'cover side steps dial' 'roll roll roll roll' 'bar bar bar bar';
       height: 100svh;
       align-content: stretch;
       font-size: 11px;
+    }
+    header {
+      flex-wrap: nowrap;
+    }
+    nav {
+      order: 0;
+      width: auto;
+      margin-right: auto;
+      margin-left: var(--space-8);
+    }
+    nav a {
+      padding-block: 3px;
     }
     .cover {
       height: 100%;

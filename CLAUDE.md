@@ -53,7 +53,9 @@ Rules:
 
 ## Pages
 
-- / two panels: mosaic of the current cover on the left, one full-panel cover per work on the right
+- / the newest song (a music work with `audio`) as an instrument sheet drawn from its `score` JSON;
+  plays its own sound, so the persistent player is off there
+- /works two panels: mosaic of the current cover on the left, one full-panel cover per work on the right
   (latest 12, scroll-snap). Mobile: each cover with a label under it (title, type, year, →),
   mosaic behind a button in the bottom bar
 - /works/[type] one cover panel per work of that type; the mosaic follows the one in view
@@ -62,7 +64,7 @@ Rules:
 - /likes things made by others (quotes, paintings, films, music, books): text-led cards, no detail pages
 - /about
 
-Menu: made (home) / loved / about. The type lists are reached from a work's page, not the menu.
+Menu: song (home) / made (/works) / loved / about. The type lists are reached from a work's page, not the menu.
 
 ## UX requirements
 
@@ -91,11 +93,10 @@ Menu: made (home) / loved / about. The type lists are reached from a work's page
 - src/lib/media.ts mediaUrl(): R2 key → URL (PUBLIC_MEDIA_BASE_URL)
 - src/lib/player.ts Track type + trackFromWork(); play via data-play attribute
 - src/lib/i18n.ts ko/en strings
-- src/components/player/ScorePlayer.astro + src/scripts/score-player.ts, song.ts one-song instrument sheet (home on the
-  `player-test` branch; the two-panel home is at tag `two-panel-v1`). It draws the `score` JSON that
-  scripts/analyze-song.py makes from the mp3
+- src/components/player/ScorePlayer.astro + src/scripts/score-player.ts, song.ts one-song instrument
+  sheet (home). `python3 scripts/analyze-song.py song.mp3 song.score.json` makes its data
 - src/themes/<name>/tokens.css design tokens; selected by siteConfig.theme
-- src/components/home/ + src/scripts/home.ts, mosaic.ts two-panel home
+- src/components/home/ + src/scripts/home.ts, mosaic.ts two-panel list of works (/works)
 - src/layouts/PanelLayout.astro + src/scripts/page.ts two-panel frame of every other page
 - src/components/panel/ parts both share (side panel, nav, mosaic canvas, mobile menu bar)
 - src/scripts/scheme.ts light/dark switch (data-scheme on <html>)

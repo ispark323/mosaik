@@ -4,6 +4,7 @@ import type { WorkType } from './content/types';
 export type { Lang };
 
 const strings = {
+  'nav.song': { ko: '노래', en: 'Song' },
   'nav.work': { ko: '만든 것', en: 'Made' },
   'nav.likes': { ko: '좋아하는 것', en: 'Loved' },
   'nav.mosaic': { ko: '모자이크', en: 'Mosaic' },

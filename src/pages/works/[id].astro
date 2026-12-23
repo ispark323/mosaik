@@ -62,7 +62,7 @@ if (isWorkType(id)) {
 {listType && (
   <PanelLayout
     title={typeLabel(listType, lang)}
-    current="/"
+    current="/works"
     exact={false}
     type={listType}
     onMedia={listWorks.length > 0}
@@ -92,7 +92,7 @@ if (isWorkType(id)) {
     description={work.summary}
     image={mediaUrl(work.cover)}
     contentLang={work.lang}
-    current="/"
+    current="/works"
     exact={false}
     type={work.type}
     onMedia

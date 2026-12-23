@@ -7,7 +7,8 @@ export interface NavItem {
 }
 
 export const navItems = (lang: Lang): NavItem[] => [
-  { label: t('nav.work', lang), href: '/' },
+  { label: t('nav.song', lang), href: '/' },
+  { label: t('nav.work', lang), href: '/works' },
   { label: t('nav.likes', lang), href: '/likes' },
   { label: t('nav.about', lang), href: '/about' },
 ];

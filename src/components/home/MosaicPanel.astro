@@ -14,7 +14,7 @@ interface Props {
 const { name, works, lang, sound } = Astro.props;
 ---
 
-<SidePanel name={name} label={t('nav.mosaic', lang)} lang={lang} sound={sound}>
+<SidePanel name={name} homeLink label={t('nav.mosaic', lang)} lang={lang} sound={sound}>
   <MosaicFrame>
     <ul class="works" aria-label={t('home.works', lang)}>
       {works.map((w, i) => (

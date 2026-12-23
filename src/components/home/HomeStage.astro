@@ -1,6 +1,6 @@
 ---
 /**
- * Two-panel home: the mosaic on the left, one full-panel cover per work on the right.
+ * Two-panel list of works: the mosaic on the left, one full-panel cover per work on the right.
  * Covers sit in a native scroll-snap container, so touch, keyboard and no-JS all work;
  * src/scripts/home.ts adds the dial, parallax and mosaic on top.
  */
@@ -35,7 +35,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
       <MosaicPanel name={name} works={works} lang={lang} sound={sound} />
     </div>
     <div class="stage on-media" data-tone={works[0]?.coverTone}>
-      <PanelNav items={nav} current="/" contact={contact} />
+      <PanelNav items={nav} current="/works" contact={contact} />
 
       <div class="scroller" data-scroller>
         {works.map((w, i) => (
@@ -101,7 +101,7 @@ const { name, tagline, works, nav, lang, contact, sound } = Astro.props;
       <canvas class="lens" data-lens aria-hidden="true"></canvas>
     </div>
   </div>
-  <MenuBar items={nav} current="/" label={t('nav.work', lang)} mosaic lang={lang} sound={sound} />
+  <MenuBar items={nav} current="/works" label={t('nav.work', lang)} mosaic lang={lang} sound={sound} />
 </div>
 <script is:inline>
   // Hide the covers until the opening plays; only on the first visit of a session.
