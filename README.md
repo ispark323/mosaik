@@ -38,7 +38,7 @@ publish: true
 Type-specific fields are in `src/lib/content/schema.ts`. DJ mixes that contain other people's
 tracks use `mixcloudUrl` only — never upload them.
 
-Files whose names start with `_` are ignored. The `sample` works and `public/samples/` are placeholders: delete them.
+Files whose names start with `_` are ignored.
 
 ## Media (Cloudflare R2)
 
