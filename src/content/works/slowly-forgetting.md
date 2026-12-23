@@ -9,5 +9,6 @@ audio: /music/slowly-forgetting.mp3
 peaks: /music/slowly-forgetting.peaks.json
 score: /music/slowly-forgetting.score.json
 duration: 156.4
+tools: [Suno]
 lang: ko
 ---

@@ -56,6 +56,8 @@ export const musicSchema = z.object({
   peaks: z.string().optional(),
   /** URL/key of the beat, notes and spectrum JSON made by scripts/analyze-song.py. */
   score: z.string().optional(),
+  /** What it was made with. */
+  tools: z.array(z.string()).optional(),
 });
 
 export const paperSchema = z.object({

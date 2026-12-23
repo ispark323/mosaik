@@ -53,6 +53,10 @@ Rules:
 
 ## Pages
 
+Only / is live (plus 404). The other pages are kept but not built: Astro skips src/pages/_*, and
+public/.assetsignore keeps their media off the site. To bring one back, drop the `_`, remove its line
+from .assetsignore and pass `nav={navItems(lang)}` to ScorePlayer in src/pages/index.astro.
+
 - / the newest song (a music work with `audio`) as an instrument sheet drawn from its `score` JSON;
   plays its own sound, so the persistent player is off there
 - /works two panels: mosaic of the current cover on the left, one full-panel cover per work on the right

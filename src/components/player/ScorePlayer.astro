@@ -1,20 +1,25 @@
 ---
 /**
- * A song laid out as an instrument sheet: waveform, spectrum, notes, beat and bar, all read from
- * the song itself (scripts/analyze-song.py). The notes, pads and dial can be used to move around.
+ * A song laid out as an instrument sheet: waveform, spectrum, notes, beat, bar, chord, stereo and
+ * map, all read from the song itself (scripts/analyze-song.py). The notes, pads, dial and map can be used to move around.
  */
 import type { Lang } from '../../../site.config';
 import type { AudioTrack } from '../../lib/player';
-import { t } from '../../lib/i18n';
+import { formatDate, t } from '../../lib/i18n';
 import { currentState, type NavItem } from '../../lib/nav';
+import ScoreHeading from './ScoreHeading.astro';
 
 interface Props {
   track: AudioTrack;
   artist: string;
-  nav: NavItem[];
+  made?: Date;
+  tools?: string[];
+  note?: string;
+  /** Left out while the home is the only page. */
+  nav?: NavItem[];
   lang: Lang;
 }
-const { track, artist, nav, lang } = Astro.props;
+const { track, artist, made, tools, note, nav, lang } = Astro.props;
 ---
 
 <section
@@ -29,18 +34,16 @@ const { track, artist, nav, lang } = Astro.props;
 >
   <header>
     <h1>{track.title}</h1>
-    <nav aria-label="Primary">
-      {nav.map((item) => (
-        <a href={item.href} aria-current={currentState(item, '/', true)}>
-          {item.label}
-        </a>
-      ))}
-    </nav>
-    <p>
-      {artist}
-      <br />
-      <span data-tempo>&nbsp;</span>
-    </p>
+    {nav && (
+      <nav aria-label="Primary">
+        {nav.map((item) => (
+          <a href={item.href} aria-current={currentState(item, '/', true)}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    )}
+    <p>{artist}</p>
   </header>
 
   <div class="cover">
@@ -49,43 +52,77 @@ const { track, artist, nav, lang } = Astro.props;
 
   <div class="side">
     <div class="wave">
-      <h2>
-        <b>01</b> {t('score.wave', lang)}
-        {lang !== 'en' && <small lang="en">{t('score.wave', 'en')}</small>}
-      </h2>
+      <ScoreHeading number={1} label="score.wave" lang={lang} />
       <canvas data-panel="wave" aria-hidden="true"></canvas>
     </div>
     <div class="film">
-      <h2>
-        <b>02</b> {t('score.film', lang)}
-        {lang !== 'en' && <small lang="en">{t('score.film', 'en')}</small>}
-      </h2>
+      <ScoreHeading number={2} label="score.film" lang={lang} />
       <canvas data-panel="film" aria-hidden="true"></canvas>
     </div>
   </div>
 
   <div class="roll box">
-    <h2>
-      <b>03</b> {t('score.roll', lang)}
-      {lang !== 'en' && <small lang="en">{t('score.roll', 'en')}</small>}
-    </h2>
+    <ScoreHeading number={3} label="score.roll" lang={lang} />
     <canvas data-panel="roll" aria-hidden="true"></canvas>
   </div>
 
   <div class="steps box">
-    <h2>
-      <b>04</b> {t('score.steps', lang)}
-      {lang !== 'en' && <small lang="en">{t('score.steps', 'en')}</small>}
-    </h2>
+    <ScoreHeading number={4} label="score.steps" lang={lang} />
     <canvas data-panel="steps" aria-hidden="true"></canvas>
   </div>
 
   <div class="dial">
-    <h2>
-      <b>05</b> {t('score.dial', lang)}
-      {lang !== 'en' && <small lang="en">{t('score.dial', 'en')}</small>}
-    </h2>
+    <ScoreHeading number={5} label="score.dial" lang={lang} />
     <canvas data-panel="dial" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="more">
+    <div class="chord">
+      <ScoreHeading number={6} label="score.chord" lang={lang} />
+      <canvas data-panel="chord" aria-hidden="true"></canvas>
+    </div>
+    <div class="stereo">
+      <ScoreHeading number={7} label="score.stereo" lang={lang} />
+      <canvas data-panel="stereo" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <div class="map">
+    <ScoreHeading number={8} label="score.map" lang={lang} />
+    <canvas data-panel="map" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="record box">
+    <ScoreHeading number={9} label="score.record" lang={lang} />
+    <dl>
+      {made && (
+        <div>
+          <dt>{t('record.made', lang)}</dt>
+          <dd>{formatDate(made, lang)}</dd>
+        </div>
+      )}
+      {!!tools?.length && (
+        <div>
+          <dt>{t('record.tools', lang)}</dt>
+          <dd>{tools.join(', ')}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{t('record.tempo', lang)}</dt>
+        <dd data-tempo>–</dd>
+      </div>
+      <div>
+        <dt>{t('record.key', lang)}</dt>
+        <dd data-key={t('key.major', lang)}>–</dd>
+      </div>
+      {note && (
+        <div>
+          <dt>{t('record.note', lang)}</dt>
+          <dd>{note}</dd>
+        </div>
+      )}
+    </dl>
+    <p>{t('record.estimate', lang)}</p>
   </div>
 
   <div class="bar">
@@ -127,7 +164,10 @@ const { track, artist, nav, lang } = Astro.props;
       'head head head head head head head head head head head head'
       'cover cover cover cover cover cover cover cover side side side side'
       'roll roll roll roll roll roll roll roll roll roll roll roll'
+      'map map map map map map map map map map map map'
       'steps steps steps steps steps steps steps dial dial dial dial dial'
+      'more more more more more more more more more more more more'
+      'record record record record record record record record record record record record'
       'bar bar bar bar bar bar bar bar bar bar bar bar';
     gap: var(--gap);
     box-sizing: border-box;
@@ -179,24 +219,6 @@ const { track, artist, nav, lang } = Astro.props;
   nav a[aria-current] {
     color: var(--color-fg);
   }
-  h2 {
-    flex: none;
-    white-space: nowrap;
-    margin: 0;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  h2 small {
-    margin-left: 5px;
-    color: var(--color-muted);
-    font-size: 0.8em;
-    font-weight: 500;
-  }
-  h2 b {
-    color: var(--sheet-mark);
-    font-weight: inherit;
-  }
   /* Drawn to fit its box, so the drawing's own size must never stretch the box. */
   canvas {
     display: block;
@@ -246,7 +268,10 @@ const { track, artist, nav, lang } = Astro.props;
   .film canvas,
   .roll canvas,
   .steps canvas,
-  .dial canvas {
+  .dial canvas,
+  .chord canvas,
+  .stereo canvas,
+  .map canvas {
     flex: 1 1 0px;
     height: 0;
     min-height: 0;
@@ -258,7 +283,11 @@ const { track, artist, nav, lang } = Astro.props;
   }
   .roll,
   .steps,
-  .dial {
+  .dial,
+  .chord,
+  .stereo,
+  .map,
+  .record {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -279,12 +308,54 @@ const { track, artist, nav, lang } = Astro.props;
   .dial {
     grid-area: dial;
   }
+  .more {
+    grid-area: more;
+    display: flex;
+    gap: var(--gap);
+    height: 128px;
+  }
+  .chord,
+  .stereo {
+    flex: 1 1 0px;
+  }
+  .map {
+    grid-area: map;
+    height: 66px;
+  }
+  .record {
+    grid-area: record;
+    padding: 8px;
+  }
+  dl {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 5.5em 1fr;
+  }
+  dt,
+  .record p {
+    color: var(--color-muted);
+  }
+  dd {
+    margin: 0;
+    word-break: keep-all;
+  }
+  .record p {
+    margin: auto 0 0;
+    font-size: 0.85em;
+    line-height: 1.4;
+    word-break: keep-all;
+  }
   .roll canvas {
     cursor: grab;
     touch-action: pan-y;
   }
   .steps canvas,
-  .dial canvas {
+  .dial canvas,
+  .map canvas {
     cursor: pointer;
   }
   .bar {
@@ -343,15 +414,21 @@ const { track, artist, nav, lang } = Astro.props;
   }
 
   /* Wide screens: the whole sheet at once. */
-  @media (min-width: 900px) and (min-height: 600px) {
+  @media (min-width: 900px) {
     .sheet {
       --gap: 14px;
       --pad: 22px;
-      --upper: min((100svh - 190px) * 0.66, 38vw);
+      --tall: max(100svh, 720px);
+      --upper: min((var(--tall) - 262px) * 0.66, 38vw);
+      --more: 124px;
       grid-template-columns: calc(var(--upper) * 5 / 6) minmax(140px, 0.55fr) 1.15fr 1fr;
-      grid-template-rows: auto var(--upper) minmax(0, 1fr) auto;
-      grid-template-areas: 'head head head head' 'cover side steps dial' 'roll roll roll roll' 'bar bar bar bar';
-      height: 100svh;
+      grid-template-rows:
+        auto calc(var(--upper) - var(--more) - var(--gap)) var(--more) minmax(0, 1fr)
+        62px auto;
+      grid-template-areas:
+        'head head head head' 'cover side steps dial' 'cover side steps more' 'roll roll roll record'
+        'map map map map' 'bar bar bar bar';
+      height: var(--tall);
       align-content: stretch;
       font-size: 11px;
     }
@@ -369,6 +446,13 @@ const { track, artist, nav, lang } = Astro.props;
     }
     .cover {
       height: 100%;
+    }
+    .more {
+      height: auto;
+    }
+    .record {
+      padding: 10px;
+      overflow: hidden;
     }
     .roll,
     .steps {

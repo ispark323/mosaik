@@ -4,15 +4,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ScorePlayer from '../components/player/ScorePlayer.astro';
 import { siteConfig } from '../../site.config';
 import { getWorksByType, type WorkOf } from '../lib/content';
-import { navItems } from '../lib/nav';
 import { trackFromWork, type AudioTrack } from '../lib/player';
 
 const lang = siteConfig.defaultLang;
 const works = (await getWorksByType('music')) as WorkOf<'music'>[];
-const track = works.map(trackFromWork).find((item): item is AudioTrack => item?.kind === 'audio');
-if (!track) throw new Error('The home needs a music work with `audio`.');
+const work = works.find((item) => item.audio);
+const track = work && (trackFromWork(work) as AudioTrack);
+if (!work || !track) throw new Error('The home needs a music work with `audio`.');
 ---
 
 <BaseLayout image={track.cover} lang={lang} player={false}>
-  <ScorePlayer track={track} artist={siteConfig.name} nav={navItems(lang)} lang={lang} />
+  <ScorePlayer
+    track={track}
+    artist={siteConfig.name}
+    made={work.undated ? undefined : work.date}
+    tools={work.tools}
+    note={work.summary}
+    lang={lang}
+  />
 </BaseLayout>

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Read a song and write what the score player draws: beat grid, notes, spectrum, level.
+"""Read a song and write what the score player draws: beat grid, notes, chords, form,
+spectrum, level and stereo.
 
     python3 scripts/analyze-song.py public/music/song.mp3 public/music/song.score.json
 
@@ -19,6 +20,7 @@ FPS = SR // HOP
 LOW, HIGH = 36, 88  # C2 to E6
 LAG = 7  # frames
 BANDS, BAND_FPS = 48, 12.5
+RANGES = [45, 110, 260, 600, 1500, 4000, 10000]
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
@@ -36,12 +38,108 @@ def stft(x, size):
     return out / size, np.fft.rfftfreq(size, 1 / SR)
 
 
+def pairs(values):
+    """Two digits per value: decibels of quiet moments need the extra steps."""
+    whole = np.clip(np.rint(np.asarray(values) * 1295), 0, 1295).astype(int)
+    return "".join(DIGITS[v // 36] + DIGITS[v % 36] for v in whole)
+
+
+def harmony(x, seconds, offset, beat):
+    """Key, one chord per beat (smoothed), and which four-bar phrases are alike."""
+    spectrum, freq = stft(x, 8192)
+    chroma, bass = np.zeros((2, len(spectrum), 12))
+    for m in range(36, 84):
+        h = 440 * 2 ** ((m - 69) / 12)
+        near = (freq > h * 2 ** (-0.4 / 12)) & (freq < h * 2 ** (0.4 / 12))
+        if near.any():
+            v = np.sqrt(spectrum[:, near].max(1))
+            chroma[:, m % 12] += v
+            if m < 52:
+                bass[:, m % 12] += v
+    mean = lambda curve, a, b: curve[int(a * FPS) : max(int(b * FPS), int(a * FPS) + 1)].mean(0)
+    profile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+    key = int(np.argmax([np.corrcoef(np.roll(profile, k), chroma.mean(0))[0, 1] for k in range(12)]))
+
+    # Chords 0-11 major, 12-23 minor; those of the key are a little likelier, changes a little costly.
+    own = {(key + a) % 12 + 12 * minor for a, minor in ((0, 0), (2, 1), (4, 1), (5, 0), (7, 0), (9, 1))}
+    beats = int((seconds - offset) / beat)
+    fit = np.zeros((beats, 24))
+    for b in range(beats):
+        at = offset + b * beat
+        c, low = mean(chroma, at, at + beat), mean(bass, at, at + beat)
+        c = c - np.median(c)
+        c /= np.linalg.norm(c) + 1e-9
+        low = (low - low.min()) / (np.ptp(low) + 1e-9)
+        for i in range(24):
+            tones = [i % 12, (i + (3 if i > 11 else 4)) % 12, (i + 7) % 12]
+            fit[b, i] = c[tones].sum() - 0.25 * c.sum() + 0.25 * low[i % 12] + 0.22 * (i in own)
+    total, back = fit[0], []
+    for b in range(1, beats):
+        cost = 0.55 if b % 4 == 0 else 0.9 if b % 2 == 0 else 1.65
+        best = int(total.argmax())
+        moved = total[best] - cost
+        back.append(np.where(total >= moved, np.arange(24), best))
+        total = np.maximum(total, moved) + fit[b]
+    path = [int(total.argmax())]
+    for link in back[::-1]:
+        path.append(int(link[path[-1]]))
+    path = path[::-1]
+    starts = [b for b in range(beats) if b == 0 or path[b] != path[b - 1]]
+    chords = [[b * 4, (e - b) * 4, path[b]] for b, e in zip(starts, starts[1:] + [beats])]
+
+    # Form: phrases of four bars, grouped by chords first and sound second.
+    bar = beat * 4
+    bars = beats // 4
+    wide, wfreq = stft(x, 2048)
+    edges = np.geomspace(60, 9000, 21)
+    colour = np.stack([np.log(1e-6 + wide[:, (wfreq >= a) & (wfreq < b)].mean(1)) for a, b in zip(edges, edges[1:])], 1)
+    tone = np.array([mean(colour, offset + i * bar, offset + (i + 1) * bar) for i in range(bars)])
+    tone = (tone - tone.mean(0)) / tone.std(0)
+    tone /= np.linalg.norm(tone, axis=1, keepdims=True)
+    half = np.array([[mean(chroma, offset + (i + q / 2) * bar, offset + (i + (q + 1) / 2) * bar) for q in (0, 1)] for i in range(bars)])
+    half -= half.mean((0, 1))
+    half /= np.linalg.norm(half, axis=2, keepdims=True)
+    alike = lambda i, j: 0.7 * (half[i] * half[j]).sum(1).mean() + 0.3 * tone[i] @ tone[j]
+    every = np.array([[alike(i, j) for j in range(bars)] for i in range(bars)])
+    edge = {i: every[i - 4 : i, i - 4 : i].mean() + every[i : i + 4, i : i + 4].mean() - 2 * every[i - 4 : i, i : i + 4].mean()
+            for i in range(4, bars - 3)}
+    phase = max(range(4), key=lambda p: np.mean([v for i, v in edge.items() if i % 4 == p]))
+    phrases = ([(0, phase)] if phase else []) + [(i, min(4, bars - i)) for i in range(phase, bars, 4)]
+    full = [n for n, (_, long) in enumerate(phrases) if long == 4]
+    groups = [[n] for n in full]
+    link = lambda g, h: np.mean([np.mean([alike(phrases[a][0] + i, phrases[b][0] + i) for i in range(4)]) for a in g for b in h])
+    while len(groups) > 1:
+        score, a, b = max((link(g, h), i, j) for i, g in enumerate(groups) for j, h in enumerate(groups) if i < j)
+        if score < 0.3:
+            break
+        groups[a] += groups.pop(b)
+    groups += [[n] for n in range(len(phrases)) if n not in full]
+    groups.sort(key=min)
+    letter = {n: i for i, g in enumerate(groups) for n in g}
+    return key, chords, [[start, long, letter[n]] for n, (start, long) in enumerate(phrases)]
+
+
+def width(stereo):
+    """For six ranges: where the sound sits (0 left, 1 right) and how far it spreads."""
+    left, right = stereo[:, 0], stereo[:, 1]
+    (l, freq), (r, _), (mid, _), (side, _) = (stft(c.copy(), 2048) for c in (left, right, (left + right) / 2, (left - right) / 2))
+    take = (np.arange(int(len(l) / FPS * BAND_FPS)) * FPS / BAND_FPS).astype(int)
+    smooth = lambda v: np.convolve(v, np.ones(15) / 15, "same")[take]
+    out = []
+    for lo, hi in zip(RANGES, RANGES[1:]):
+        near = (freq >= lo) & (freq < hi)
+        a, b, m, s = (smooth((c[:, near] ** 2).sum(1)) + 1e-12 for c in (l, r, mid, side))
+        out += [(b - a) / (b + a) / 2 + 0.5, np.sqrt(s / (s + m))]
+    return np.stack(out, 1)
+
+
 def main(source, target):
     raw = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", source, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+        ["ffmpeg", "-v", "error", "-i", source, "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"],
         stdout=subprocess.PIPE, check=True,
     ).stdout
-    x = np.frombuffer(raw, "<f4")
+    stereo = np.frombuffer(raw, "<f4").reshape(-1, 2)
+    x = stereo.mean(1)
     seconds = len(x) / SR
 
     # Beat: a steady tempo shows as a sharp line in the spectrum of the onset curve.
@@ -139,16 +237,22 @@ def main(source, target):
     spectrum = np.log1p(3000 * spectrum)[take]
     lo, hi = np.percentile(spectrum, 5, axis=0), np.percentile(spectrum, 99.5, axis=0)
     spectrum = np.clip((spectrum - lo) / (hi - lo), 0, 1) ** 1.5
-    level = np.abs(x[: len(x) // 882 * 882].reshape(-1, 882)).max(1)  # 25 a second
+    parts = x[: len(x) // 882 * 882].reshape(-1, 882)  # 25 a second
+    rise, dip = np.maximum(parts.max(1), 0), np.maximum(-parts.min(1), 0)
+    loudest = max(rise.max(), dip.max())
+    key, chords, form = harmony(x, seconds, offset, beat)
     hits = np.clip(hits / np.percentile(hits, 97), 0, 1)
 
     with open(target, "w") as out:
         json.dump(
             {"seconds": round(seconds, 2), "bpm": round(bpm, 2), "offset": round(offset, 3), "steps": steps,
+             "key": key, "chords": chords, "form": form,
              "notes": notes, "hits": digits(hits),
              "bands": BANDS, "bandFps": BAND_FPS, "spectrum": digits(spectrum),
-             "levelFps": 25, "level": digits(level / level.max())},
+             "levelFps": 25, "rise": pairs(rise / loudest), "dip": pairs(dip / loudest),
+             "stereo": digits(width(stereo))},
             out, separators=(",", ":"))
+    print("form", " ".join(chr(65 + g) for _, _, g in form), "| key", key)
     print(f"{bpm} BPM, first bar at {offset:.3f}s, {steps} steps, {len(notes)} notes; bar scores {np.round(score, 2)}")
 
 

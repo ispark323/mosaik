@@ -112,4 +112,10 @@
   --sheet-mark: #2a8c9c;
   --sheet-mint: #8ed0d2;
   --sheet-wash: #a5c1e3;
+  /* Parts of a song on its map, most repeated first; the last is for parts heard once. */
+  --sheet-part-1: #c98f72;
+  --sheet-part-2: #6fa9b5;
+  --sheet-part-3: #93acd6;
+  --sheet-part-4: #a9d0c6;
+  --sheet-part-once: #c3c7d5;
 }

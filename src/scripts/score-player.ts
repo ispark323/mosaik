@@ -14,7 +14,17 @@ interface ScoreFile {
   bandFps: number;
   spectrum: string;
   levelFps: number;
-  level: string;
+  /** Highest and lowest point of the wave, two digits per value. */
+  rise: string;
+  dip: string;
+  /** For six ranges: place (0 left, 1 right) and spread. */
+  stereo: string;
+  /** Major key, 0 = C. */
+  key: number;
+  /** Start and length in sixteenths; 0-11 major, 12-23 minor. */
+  chords: [number, number, number][];
+  /** Start and length in bars, and which part it is. */
+  form: [number, number, number][];
 }
 interface Pen {
   ctx: CanvasRenderingContext2D;
@@ -27,21 +37,25 @@ interface Moment {
   pos: number;
   bar: number;
 }
-type Panel = 'wave' | 'film' | 'roll' | 'steps' | 'dial';
+type Panel = 'wave' | 'film' | 'roll' | 'steps' | 'dial' | 'chord' | 'stereo' | 'map';
 
 const LOW = 36;
 const HIGH = 88;
 const BAR = 16;
 /** The spectrum film is exposed over this many bars, then replaced. */
 const FILM_BARS = 4;
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+/** Keys written with flats: D♭, E♭, F, A♭, B♭. */
+const FLAT_KEYS = [1, 3, 5, 8, 10];
 const RANGES = [45, 110, 260, 600, 1500, 4000, 10000];
 const TURN = Math.PI * 2;
 
-const name = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 const hertz = (midi: number) => Math.round(440 * 2 ** ((midi - 69) / 12));
-const isBlack = (midi: number) => NAMES[midi % 12]!.length > 1;
+const isBlack = (midi: number) => SHARP[midi % 12]!.length > 1;
 const digits = (text: string) => Float32Array.from(text, (c) => parseInt(c, 36) / 35);
+const fine = (text: string) =>
+  Float32Array.from({ length: text.length / 2 }, (_, i) => parseInt(text.slice(i * 2, i * 2 + 2), 36) / 1295);
 /** The same "random" number for the same seed, so jumping back shows the same dust. */
 const noise = (seed: number) => {
   const x = Math.sin(seed * 127.1) * 43758.5453;
@@ -150,7 +164,13 @@ onPage('[data-score-player]', (root, signal) => {
   function panels(file: ScoreFile) {
     const { notes, bands, bandFps, levelFps } = file;
     const spectrum = digits(file.spectrum);
-    const level = digits(file.level);
+    const rise = fine(file.rise);
+    const dip = fine(file.dip);
+    const stereo = digits(file.stereo);
+    const names = FLAT_KEYS.includes(file.key) ? FLAT : SHARP;
+    const name = (midi: number) => `${names[midi % 12]}${Math.floor(midi / 12) - 1}`;
+    root.querySelector<HTMLElement>('[data-key]')!.textContent =
+      names[file.key] + root.querySelector<HTMLElement>('[data-key]')!.dataset.key!;
     const hits = digits(file.hits);
     const rows = Math.floor(spectrum.length / bands);
     const barSeconds = step() * BAR;
@@ -169,6 +189,15 @@ onPage('[data-score-player]', (root, signal) => {
       return a + (spectrum[(row + 1) * bands + band]! - a) * (x - row);
     };
 
+    /** How loud range `r` of RANGES is now, against the rest of the song. */
+    const loudness = (at: number, r: number) => {
+      const a = Math.floor(bandOf(RANGES[r]!));
+      const b = Math.max(a + 1, Math.floor(bandOf(RANGES[r + 1]!)));
+      let sum = 0;
+      if (at > 0) for (let k = a; k < b; k++) sum += spectrumAt(at, k);
+      return clamp((sum / (b - a)) * 1.25);
+    };
+
     // ---- 01 The last few seconds of loudness, now at the right edge.
     function wave({ at }: Moment) {
       const p = pen('wave');
@@ -183,37 +212,41 @@ onPage('[data-score-player]', (root, signal) => {
       const shift = (at * levelFps - last) * gap;
       ctx.strokeStyle = border;
       stroke(ctx, 4, mid, right, mid);
-      ctx.beginPath();
+      // The wave's own highest and lowest points, joined into one outline.
       let peak = 0;
       let peakX = right;
-      for (const side of [-1, 1])
+      let peakY = mid;
+      ctx.beginPath();
+      ctx.moveTo(right, mid);
+      for (const [side, half] of [
+        [-1, rise],
+        [1, dip],
+      ] as const) {
+        const path: [number, number][] = [];
         for (let i = 0; i <= count; i++) {
-          const k = last - i;
-          // Alternate sides unevenly so it reads as a wave, not as a bar chart.
-          const value = k >= 0 ? level[k]! ** 1.4 * (0.7 + 0.3 * noise(k * 2 + side)) : 0;
+          const value = half[last - i] ?? 0;
           const x = right - i * gap - (i ? shift : 0);
           if (x < 4) break;
-          ctx[i ? 'lineTo' : 'moveTo'](x, mid + side * value * reach);
-          if (value > peak) [peak, peakX] = [value, x];
+          path.push([x, mid + side * value * reach]);
+          if (value > peak) [peak, peakX, peakY] = [value, x, mid + side * value * reach];
         }
+        for (const [x, y] of side < 0 ? path : path.reverse()) ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = deep;
+      ctx.globalAlpha = 0.25;
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = deep;
       ctx.stroke();
-      ctx.globalAlpha = 0.25;
-      for (let i = 0; i <= count; i += 2) {
-        const k = last - i;
-        if (k < 0) break;
-        const x = right - i * gap - (i ? shift : 0);
-        const y = level[k]! ** 1.4 * reach * 0.7;
-        stroke(ctx, x, mid - y, x, mid + y);
-      }
-      ctx.globalAlpha = 1;
       stroke(ctx, right, 9, right, h - 9);
       corners(ctx, 0.5, 0.5, w - 1, h - 1, 6, muted);
-      const loud = level[clamp(last, 0, level.length - 1)]!;
-      text(ctx, `${loud > 0.02 ? (20 * Math.log10(loud)).toFixed(1) : '−∞'} dB`, 6, h - 7);
+      const k = clamp(last, 0, rise.length - 1);
+      const loud = Math.max(rise[k]!, dip[k]!);
+      text(ctx, `${loud > 0.002 ? (20 * Math.log10(loud)).toFixed(1) : '−∞'} dB`, 6, h - 7);
       if (peak > 0.05 && w > 90) {
         ctx.strokeStyle = muted;
-        ctx.strokeRect(peakX - 2, mid - peak * reach - 2, 4, 4);
+        ctx.strokeRect(peakX - 2, peakY - 2, 4, 4);
         text(ctx, `PEAK −${Math.max(0, (right - peakX) / gap / levelFps).toFixed(1)}s`, w - 8, 7, {
           align: 'right',
         });
@@ -435,11 +468,7 @@ onPage('[data-score-player]', (root, signal) => {
       const [from, to] = [w > 260 ? 74 : 44, w - 26];
       const count = Math.floor((to - from) / 5);
       for (let r = 0; r < 6; r++) {
-        const a = Math.floor(bandOf(RANGES[r]!));
-        const b = Math.max(a + 1, Math.floor(bandOf(RANGES[r + 1]!)));
-        let sum = 0;
-        if (at > 0) for (let k = a; k < b; k++) sum += spectrumAt(at, k);
-        const value = clamp((sum / (b - a)) * 1.25);
+        const value = loudness(at, r);
         const y = r * rowH;
         const short = (hz: number) => (hz < 1000 ? String(hz) : `${hz / 1000}k`);
         text(
@@ -594,6 +623,149 @@ onPage('[data-score-player]', (root, signal) => {
       });
     }
 
+    // ---- 06 The chord under the line, its keys, and the one that follows.
+    const chordName = (chord: number) => names[chord % 12] + (chord > 11 ? 'm' : '');
+    function chordPanel({ at, pos }: Moment) {
+      const p = pen('chord');
+      if (!p) return;
+      const { ctx, w, h } = p;
+      const index = file.chords.findLastIndex(([from]) => from <= pos);
+      const current = at > 0 ? file.chords[index] : undefined;
+      const next = file.chords[index + 1];
+      const keysH = Math.min(30, h * 0.32);
+      const size = Math.min(h - keysH - 14, w * 0.34, 52);
+      const y = (h - keysH) / 2;
+      text(ctx, current ? chordName(current[2]) : '–', 0, y, { size, weight: 700, fill: deep });
+      if (next) {
+        text(ctx, chordName(next[2]), w, y - 6, {
+          size: size * 0.42,
+          weight: 700,
+          fill: mark,
+          align: 'right',
+        });
+        const beats = Math.max(1, Math.ceil((next[0] - Math.max(0, pos)) / 4));
+        text(ctx, `→ ${beats}`, w, y + size * 0.3 + 2, { align: 'right' });
+      }
+      const root_ = current ? current[2] % 12 : 0;
+      const tones = current ? [root_, (root_ + (current[2] > 11 ? 3 : 4)) % 12, (root_ + 7) % 12] : [];
+      const wide = w / 7;
+      const top = h - keysH;
+      ctx.strokeStyle = border;
+      for (const black of [false, true]) {
+        let white = 0;
+        for (let tone = 0; tone < 12; tone++) {
+          const dark = isBlack(tone);
+          if (dark === black) {
+            const lit = tones.includes(tone);
+            ctx.fillStyle = lit ? (tone === root_ ? deep : mark) : dark ? ink : paper;
+            if (dark) ctx.fillRect(white * wide - wide * 0.3, top, wide * 0.6, keysH * 0.6);
+            else {
+              ctx.fillRect(white * wide, top, wide, keysH);
+              ctx.strokeRect(white * wide + 0.5, top + 0.5, wide - 1, keysH - 1);
+            }
+          }
+          if (!dark) white++;
+        }
+      }
+    }
+
+    // ---- 07 Six ranges, low at the bottom: where each sits between the ears and how wide it is.
+    function stereoPanel({ at }: Moment) {
+      const p = pen('stereo');
+      if (!p) return;
+      const { ctx, w, h } = p;
+      const [left, right, bottom] = [2, w - 2, h - 14];
+      const rowH = bottom / 6;
+      const x = clamp(at * bandFps, 0, stereo.length / 12 - 1.001);
+      const row = Math.floor(x);
+      const value = (i: number) => {
+        const a = stereo[row * 12 + i]!;
+        return a + (stereo[(row + 1) * 12 + i]! - a) * (x - row);
+      };
+      ctx.strokeStyle = border;
+      ctx.setLineDash([2, 3]);
+      stroke(ctx, w / 2, 0, w / 2, bottom);
+      ctx.setLineDash([]);
+      for (let r = 0; r < 6; r++) {
+        const y = bottom - (r + 1) * rowH;
+        ctx.fillStyle = pale;
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(left, y + rowH / 2 - 0.5, right - left, 1);
+        if (at <= 0) continue;
+        const middle = left + value(r * 2) * (right - left);
+        const half = Math.max(1.5, (value(r * 2 + 1) * (right - left)) / 2);
+        const [a, b] = [Math.max(left, middle - half), Math.min(right, middle + half)];
+        ctx.fillStyle = r % 2 ? mark : deep;
+        ctx.globalAlpha = 0.2 + loudness(at, r) * 0.7;
+        ctx.fillRect(a, y + rowH * 0.18, b - a, rowH * 0.64);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = ink;
+        ctx.fillRect(middle - 0.75, y + rowH * 0.1, 1.5, rowH * 0.8);
+      }
+      ctx.globalAlpha = 1;
+      text(ctx, 'L', left, h - 5, { fill: ink });
+      text(ctx, 'R', right, h - 5, { fill: ink, align: 'right' });
+    }
+
+    // ---- 08 The whole song; parts that sound alike share a letter and a color.
+    const times = file.form.map(([, , part]) => file.form.filter((f) => f[2] === part).length);
+    const ranked = [...new Set(file.form.map((f) => f[2]))]
+      .map((part) => ({ part, count: file.form.filter((f) => f[2] === part).length }))
+      .filter(({ count }) => count > 1)
+      .sort((a, b) => b.count - a.count || a.part - b.part)
+      .map(({ part }) => part);
+    const partColors = [1, 2, 3, 4].map((n) => color(`--sheet-part-${n}`));
+    const once = color('--sheet-part-once');
+    const phraseAt = (seconds: number) =>
+      Math.max(
+        0,
+        file.form.findLastIndex(([from]) => file.offset + from * barSeconds <= seconds),
+      );
+
+    function mapPanel({ at }: Moment) {
+      const p = pen('map');
+      if (!p) return;
+      const { ctx, w, h } = p;
+      const x = (seconds: number) => (clamp(seconds, 0, song.length()) / song.length()) * w;
+      const top = 2;
+      const height = h - top * 2;
+      const current = at > 0 ? phraseAt(at) : -1;
+      file.form.forEach(([from, long, part], i) => {
+        const a = x(file.offset + from * barSeconds);
+        const b = x(file.offset + (from + long) * barSeconds) - 2;
+        ctx.fillStyle = (times[i]! > 1 && partColors[ranked.indexOf(part)]) || once;
+        ctx.globalAlpha = i === current ? 1 : 0.6;
+        ctx.fillRect(a, top, b - a, height);
+        ctx.globalAlpha = 1;
+        if (i === current) {
+          ctx.strokeStyle = ink;
+          ctx.strokeRect(a + 0.5, top + 0.5, b - a - 1, height - 1);
+        }
+      });
+      // Loudness of the whole song over the parts.
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.3;
+      const each = levelFps * song.length();
+      for (let px = 0; px < w; px += 2) {
+        const [from, to] = [Math.floor((px / w) * each), Math.floor(((px + 2) / w) * each)];
+        let loud = 0;
+        for (let k = from; k <= to; k++) loud = Math.max(loud, rise[k] ?? 0, dip[k] ?? 0);
+        const tall = loud * height * 0.5;
+        ctx.fillRect(px, top + height - tall, 1.2, tall);
+      }
+      ctx.globalAlpha = 1;
+      file.form.forEach(([from, , part]) =>
+        text(ctx, String.fromCharCode(65 + part), x(file.offset + from * barSeconds) + 5, top + 9, {
+          fill: ink,
+          weight: 700,
+          size: 10,
+        }),
+      );
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      stroke(ctx, x(at), 0, x(at), h);
+    }
+
     // ---- Hands
 
     const place = (e: PointerEvent, canvas: HTMLCanvasElement) => {
@@ -656,12 +828,26 @@ onPage('[data-score-player]', (root, signal) => {
       { signal },
     );
 
+    // The bar below goes anywhere; the map goes to the start of a part.
+    canvases.map.addEventListener(
+      'click',
+      (e) => {
+        const { x, w } = place(e as PointerEvent, canvases.map);
+        const [from] = file.form[phraseAt((x / w) * song.length())]!;
+        song.seek(file.offset + from * barSeconds + 0.01);
+      },
+      { signal },
+    );
+
     return (m: Moment) => {
       wave(m);
       filmPanel(m);
       roll(m);
       stepsPanel(m);
       dial(m);
+      chordPanel(m);
+      stereoPanel(m);
+      mapPanel(m);
     };
   }
 });

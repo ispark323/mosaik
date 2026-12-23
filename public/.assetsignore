@@ -1,0 +1,5 @@
+# Only the home is live. Remove these lines when bringing back the pages in src/pages/_*.
+/art
+/audio
+/covers
+/likes-media
